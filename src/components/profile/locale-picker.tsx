@@ -6,7 +6,7 @@ import { cn } from '@/lib/cn';
 import { useLocale } from '@/store/locale';
 
 /** Pilihan bahasa di Profil: ID | EN, tersimpan di storage perangkat. */
-export function LocalePicker() {
+export function LocalePicker({ returnTo = '/profile' }: { returnTo?: string } = {}) {
   const { locale, changeLocale } = useLocale();
   return (
     <View className="min-h-14 flex-row items-center gap-3 px-4 py-3">
@@ -20,7 +20,7 @@ export function LocalePicker() {
               accessibilityRole="radio"
               accessibilityState={{ checked: active }}
               accessibilityLabel={t(`Locale.name.${l}`)}
-              onPress={() => !active && changeLocale(l, '/profile')}
+              onPress={() => !active && changeLocale(l, returnTo)}
               hitSlop={6}
               className={cn('min-w-11 items-center rounded-md px-3 py-1.5', active ? 'bg-foreground' : 'active:bg-muted')}>
               <Text variant="mono" className={cn('font-mono-semibold text-xs', active ? 'text-background' : 'text-muted-foreground')}>
