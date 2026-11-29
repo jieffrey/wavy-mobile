@@ -323,6 +323,9 @@ export const id = {
       ORDER_NOT_PENDING: 'Pesanan ini sudah tidak menunggu pembayaran.',
       PAYMENT_NOT_CONFIGURED: 'Pembayaran online belum aktif. Tunggu verifikasi dari tim Wavy.',
       PAYMENT_GATEWAY_ERROR: 'Layanan pembayaran sedang bermasalah. Coba lagi sebentar lagi.',
+      CATEGORY_INACTIVE: 'Kategori tiket ini sedang tidak tersedia.',
+      CATEGORY_NOT_ON_SALE: 'Kategori tiket ini sedang tidak dijual. Cek periode penjualannya.',
+      ORGANIZER_SUSPENDED: 'Penjualan tiket event ini sedang dihentikan.',
     },
   },
   Sales: {
@@ -382,6 +385,9 @@ export const id = {
     expand: 'Lihat selengkapnya',
     collapse: 'Tutup',
     rating: '{rating} · {count} ulasan',
+    organizer: 'Penyelenggara',
+    lineup: 'Line up',
+    categoryPeriod: 'Periode: {period}',
     defaultTerms:
       '- Tiket yang sudah dibeli tidak dapat ditukar atau dikembalikan.\n- Promotor tidak bertanggung jawab atas tiket di luar platform resmi.\n- Fan benefit hanya berlaku untuk kategori tiket tertentu.\n- Kamera profesional & livestream tidak diizinkan tanpa izin.\n- Anak di bawah 7 tahun tidak diperbolehkan masuk.',
   },

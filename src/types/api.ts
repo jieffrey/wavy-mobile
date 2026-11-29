@@ -41,6 +41,9 @@ export interface TicketCategory {
   remaining?: number;
   benefits?: string | null;
   sales_status?: SalesStatus;
+  /** periode penjualan kategori (v3); null = ikut tenggat event. Kategori nonaktif tidak dikirim backend. */
+  sales_start_at?: string | null;
+  sales_end_at?: string | null;
 }
 
 export interface ConcertDetail extends Concert {
@@ -55,6 +58,10 @@ export interface ConcertDetail extends Concert {
   sales_start_at: string | null;
   sales_end_at: string | null;
   ticket_categories: TicketCategory[];
+  /** EO penyelenggara (v3) */
+  organizer?: { id: number; name: string };
+  /** line up selain headliner (v3) */
+  lineup?: { id: number; name: string; genre: string; photo_url: string }[];
   avg_rating: number;
   review_count: number;
 }
