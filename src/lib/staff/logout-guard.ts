@@ -1,5 +1,6 @@
-// Jumlah scan yang belum tersinkron (untuk peringatan sebelum keluar).
-// Penyimpanan offline belum ada di tahap ini, jadi selalu 0; diganti saat antrean scan ditambahkan.
+import { pendingCount } from './db';
+
+// Jumlah scan VALID yang belum tersinkron (peringatan sebelum keluar: data lokal dihapus saat logout).
 export async function pendingScanCount(): Promise<number> {
-  return 0;
+  return pendingCount().catch(() => 0);
 }
