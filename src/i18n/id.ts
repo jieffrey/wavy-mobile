@@ -161,11 +161,13 @@ export const id = {
     paymentManual:
       'Pembayaran online belum aktif. Pembayaran diverifikasi manual oleh tim Wavy, lalu tiket terbit otomatis.',
     cancelledTitle: 'Pesanan dibatalkan',
-    cancelledBody: 'Kamu membatalkan pesanan ini, jadi tiketnya dilepas kembali ke kuota. Silakan pesan ulang jika masih tersedia.',
+    cancelledBody:
+      'Kamu membatalkan pesanan ini, jadi tiketnya dilepas kembali ke kuota. Silakan pesan ulang jika masih tersedia.',
     cancel: {
       cta: 'Batalkan pesanan',
       confirmTitle: 'Batalkan pesanan ini?',
-      confirmBody: 'Tiket dilepas kembali ke kuota dan pesanan tidak bisa dibayar lagi. Tindakan ini tidak bisa diurungkan.',
+      confirmBody:
+        'Tiket dilepas kembali ke kuota dan pesanan tidak bisa dibayar lagi. Tindakan ini tidak bisa diurungkan.',
       confirm: 'Ya, batalkan',
       keep: 'Tidak, simpan pesanan',
       cancelling: 'Membatalkan...',
@@ -412,7 +414,8 @@ export const id = {
     session: {
       expired: 'Sesi petugas berakhir. Scan tetap jalan offline.',
       relogin: 'Ketuk untuk masuk ulang sebelum sinkron.',
-      inactive: 'Akun petugas dinonaktifkan. Data tiket dihapus dari HP; ketuk untuk masuk dan kirim scan yang tersisa.',
+      inactive:
+        'Akun petugas dinonaktifkan. Data tiket dihapus dari HP; ketuk untuk masuk dan kirim scan yang tersisa.',
     },
     events: {
       title: 'Event tugas',
@@ -463,7 +466,16 @@ export const id = {
         event_ended: 'Event sudah selesai.',
       },
     },
-    sync: { pending: '{n} scan belum terkirim ke server', nothing: 'Semua scan sudah terkirim' },
+    sync: {
+      pending: '{n} scan belum terkirim ke server',
+      nothing: 'Semua scan sudah terkirim',
+      offline: 'Offline — scan disimpan di HP dan dikirim otomatis saat online.',
+      auto: 'Dikirim otomatis saat online.',
+      last: 'Sinkron terakhir {time}',
+      rejected: '{n} scan ditolak server (scan ganda/di luar tugas). Lihat Riwayat.',
+      syncing: 'Menyinkronkan...',
+      now: 'Sinkron sekarang',
+    },
     history: {
       title: 'Riwayat scan',
       empty: 'Belum ada scan di HP ini',
