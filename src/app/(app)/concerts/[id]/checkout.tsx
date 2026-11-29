@@ -20,7 +20,7 @@ import { errorMessage } from '@/lib/error-message';
 import { buyerSchema, validateForm } from '@/lib/validation';
 import { formatDateTime, formatIDR } from '@/lib/format';
 import { htmlToText } from '@/lib/plain-text';
-import { salesNotOpen } from '@/lib/sales';
+import { salesNotOpen, salesWindow } from '@/lib/sales';
 import { useSession } from '@/store/session';
 import { colors } from '@/theme/tokens';
 import type { TicketCategory } from '@/types/api';
@@ -246,9 +246,18 @@ export default function CheckoutScreen() {
                       !buyable && 'opacity-50'
                     )}>
                     <View className="flex-row items-center justify-between gap-2">
-                      <Text variant="display" className="flex-1 text-base">
-                        {cat.name}
-                      </Text>
+                      <View className="flex-1 gap-0.5">
+                        <Text variant="display" className="text-base">
+                          {cat.name}
+                        </Text>
+                        {salesWindow(cat.sales_start_at, cat.sales_end_at) ? (
+                          <Text variant="mono" className="text-[11px] text-muted-foreground">
+                            {t('ConcertDetail.categoryPeriod', {
+                              period: salesWindow(cat.sales_start_at, cat.sales_end_at) ?? '',
+                            })}
+                          </Text>
+                        ) : null}
+                      </View>
                       {!buyable ? (
                         <SalesBadge
                           status={cat.sales_status && cat.sales_status !== 'open' ? cat.sales_status : 'sold_out'}

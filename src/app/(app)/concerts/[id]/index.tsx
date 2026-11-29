@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { CalendarDays, MapPin, Star, UserRound } from 'lucide-react-native';
+import { Building2, CalendarDays, MapPin, Mic2, Star, UserRound } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 
@@ -41,6 +41,7 @@ function remainingOf(c: TicketCategory) {
 function CategoryRow({ category }: { category: TicketCategory }) {
   const status = category.sales_status;
   const soldOut = status === 'sold_out' || remainingOf(category) <= 0;
+  const period = salesWindow(category.sales_start_at, category.sales_end_at);
   return (
     <View className={cn('gap-2 rounded-xl border border-border bg-surface p-4', soldOut && 'opacity-60')}>
       <View className="flex-row items-start justify-between gap-3">
@@ -50,6 +51,11 @@ function CategoryRow({ category }: { category: TicketCategory }) {
         {status && status !== 'open' ? <SalesBadge status={status} /> : null}
       </View>
       {category.benefits ? <Text className="text-xs text-muted-foreground">{category.benefits}</Text> : null}
+      {period ? (
+        <Text variant="mono" className="text-[11px] text-muted-foreground">
+          {t('ConcertDetail.categoryPeriod', { period })}
+        </Text>
+      ) : null}
       <View className="flex-row items-end justify-between">
         <Text variant="mono" className="font-mono-semibold text-base">
           {formatIDR(category.price)}
@@ -85,6 +91,7 @@ export default function ConcertDetailScreen() {
   }
 
   const window = salesWindow(c.sales_start_at, c.sales_end_at);
+  const lineup = (c.lineup ?? []).filter((a) => a.id !== c.artist_id);
   const description = htmlToText(c.description);
   const terms = htmlToText(c.terms_conditions) || t('ConcertDetail.defaultTerms');
 
@@ -152,6 +159,20 @@ export default function ConcertDetailScreen() {
                 icon={<UserRound color={colors.foreground} size={18} />}
                 label={t('ConcertDetail.artist')}
                 value={c.artist_name}
+              />
+            ) : null}
+            {lineup.length ? (
+              <InfoRow
+                icon={<Mic2 color={colors.foreground} size={18} />}
+                label={t('ConcertDetail.lineup')}
+                value={lineup.map((a) => a.name).join(', ')}
+              />
+            ) : null}
+            {c.organizer?.name ? (
+              <InfoRow
+                icon={<Building2 color={colors.foreground} size={18} />}
+                label={t('ConcertDetail.organizer')}
+                value={c.organizer.name}
               />
             ) : null}
           </View>
