@@ -1,6 +1,7 @@
-import { CalendarDays, MapPin, WifiOff } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { CalendarDays, ChevronRight, MapPin, WifiOff } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { StaffBanner } from '@/components/staff/staff-banner';
 import { PageHeader, Screen } from '@/components/ui/screen';
@@ -82,10 +83,17 @@ export default function StaffEventsScreen() {
             <EmptyState title={t('Staff.events.empty')} description={t('Staff.events.emptyText')} />
           ) : (
             data.events.map((ev) => (
-              <View key={ev.id} className="gap-2 rounded-xl border border-border bg-surface p-4">
-                <Text variant="display" className="text-lg">
-                  {ev.title}
-                </Text>
+              <Pressable
+                key={ev.id}
+                accessibilityRole="button"
+                onPress={() => router.push({ pathname: '/staff/events/[id]/index', params: { id: String(ev.id) } })}
+                className="gap-2 rounded-xl border border-border bg-surface p-4 active:opacity-80">
+                <View className="flex-row items-start justify-between gap-3">
+                  <Text variant="display" className="flex-1 text-lg">
+                    {ev.title}
+                  </Text>
+                  <ChevronRight color={colors['muted-foreground']} size={20} />
+                </View>
                 <View className="flex-row items-center gap-2">
                   <CalendarDays color={colors['muted-foreground']} size={14} />
                   <Text variant="mono" className="text-xs text-muted-foreground">
@@ -103,7 +111,7 @@ export default function StaffEventsScreen() {
                 <Text variant="mono" className="text-xs text-foreground">
                   {t('Staff.events.checkedIn', { n: ev.checked_in, total: ev.tickets })}
                 </Text>
-              </View>
+              </Pressable>
             ))
           )}
         </ScrollView>
