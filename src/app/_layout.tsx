@@ -3,7 +3,7 @@ import '@/components/ui/interop';
 
 import { Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold } from '@expo-google-fonts/poppins';
 import { useFonts } from 'expo-font';
-import { DefaultTheme, Stack, ThemeProvider, router } from 'expo-router';
+import { DefaultTheme, Stack, ThemeProvider, router, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
@@ -15,9 +15,13 @@ import { Onboarding } from '@/components/onboarding/onboarding';
 import { LocaleProvider, useLocale } from '@/store/locale';
 import { OnboardingProvider, useOnboarding } from '@/store/onboarding';
 import { SessionProvider, useSession } from '@/store/session';
+import { StaffSessionProvider, useStaffSession } from '@/store/staff-session';
 import { colors } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync();
+
+// beranda mode staff (staff/(tabs)/index); generator typed routes hanya mengenal bentuk /staff/index
+const STAFF_HOME = '/staff' as Href;
 
 const navTheme = {
   ...DefaultTheme,
@@ -47,11 +51,13 @@ export default function RootLayout() {
         <ThemeProvider value={navTheme}>
           <LocaleProvider>
             <SessionProvider>
-              <OnboardingProvider>
-                <StatusBar style="dark" />
-                {/* Font gagal dimuat = pakai font sistem, jangan blokir app. */}
-                {fontsLoaded || fontError ? <RootNavigator /> : null}
-              </OnboardingProvider>
+              <StaffSessionProvider>
+                <OnboardingProvider>
+                  <StatusBar style="dark" />
+                  {/* Font gagal dimuat = pakai font sistem, jangan blokir app. */}
+                  {fontsLoaded || fontError ? <RootNavigator /> : null}
+                </OnboardingProvider>
+              </StaffSessionProvider>
             </SessionProvider>
           </LocaleProvider>
         </ThemeProvider>
@@ -62,6 +68,7 @@ export default function RootLayout() {
 
 function RootNavigator() {
   const { status } = useSession();
+  const staffSession = useStaffSession();
   const onboarding = useOnboarding();
   const { ready: localeReady, locale, returnTo, clearReturnTo } = useLocale();
   const [splashDone, setSplashDone] = useState(false);
@@ -78,23 +85,30 @@ function RootNavigator() {
   }, [locale, returnTo, clearReturnTo]);
 
   // Splash native tetap tampil sampai sesi, bahasa & flag onboarding terbaca; AnimatedSplash yang menyembunyikannya.
-  if (status === 'loading' || !onboarding.ready || !localeReady) return null;
+  if (status === 'loading' || staffSession.status === 'loading' || !onboarding.ready || !localeReady) return null;
 
   const signedIn = status === 'signed-in';
+  // Mode petugas gate (PLAN-v3 §6): sesi staff terpisah; selama aktif, layar pelanggan tidak bisa dibuka.
+  const staffSignedIn = staffSession.status === 'signed-in';
 
   // App khusus customer yang sudah login. Belum login / sesi habis (401) → /login.
   // Onboarding "Mulai" cukup menutup overlay: user yang belum login sudah berada di /login.
   return (
     <>
       <Stack key={locale} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-        <Stack.Protected guard={signedIn} redirectTo="/login">
+        <Stack.Protected guard={signedIn && !staffSignedIn} redirectTo={staffSignedIn ? STAFF_HOME : '/login'}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
-        <Stack.Protected guard={!signedIn} redirectTo="/">
+        <Stack.Protected guard={!signedIn && !staffSignedIn} redirectTo={staffSignedIn ? STAFF_HOME : '/'}>
           <Stack.Screen name="login" />
         </Stack.Protected>
+        <Stack.Protected guard={staffSignedIn} redirectTo="/staff-login">
+          <Stack.Screen name="staff" />
+        </Stack.Protected>
+        {/* terbuka juga saat sesi staff aktif: login ulang ketika token kedaluwarsa */}
+        <Stack.Screen name="staff-login" options={{ presentation: staffSignedIn ? 'modal' : 'card' }} />
       </Stack>
-      {splashDone && onboarding.visible ? <Onboarding onSkip={onboarding.finish} onStart={onboarding.finish} /> : null}
+      {splashDone && onboarding.visible && !staffSignedIn ? <Onboarding onSkip={onboarding.finish} onStart={onboarding.finish} /> : null}
       {!splashDone ? <AnimatedSplash onDone={finishSplash} /> : null}
     </>
   );

@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
@@ -223,6 +224,13 @@ export function AuthScreen() {
                   loading={loading}
                   onPress={handleSend}
                   size="lg"
+                />
+                {/* petugas gate masuk dengan akun dari EO (PLAN-v3 §6) */}
+                <Button
+                  label={t('Auth.staffLogin')}
+                  variant="ghost"
+                  onPress={() => router.push('/staff-login')}
+                  disabled={loading}
                 />
               </View>
             </Animated.View>
