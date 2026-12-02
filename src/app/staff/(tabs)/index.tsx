@@ -86,7 +86,7 @@ export default function StaffEventsScreen() {
               <Pressable
                 key={ev.id}
                 accessibilityRole="button"
-                onPress={() => router.push({ pathname: '/staff/events/[id]/index', params: { id: String(ev.id) } })}
+                onPress={() => router.push({ pathname: '/staff/events/[id]', params: { id: String(ev.id) } })}
                 className="gap-2 rounded-xl border border-border bg-surface p-4 active:opacity-80">
                 <View className="flex-row items-start justify-between gap-3">
                   <Text variant="display" className="flex-1 text-lg">

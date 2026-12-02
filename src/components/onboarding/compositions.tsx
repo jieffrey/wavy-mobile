@@ -7,14 +7,15 @@ import { Text } from '@/components/ui/text';
 import { t } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
-// Satu komposisi animasi per slide onboarding (tinggi 290). Ilustrasi saja: tidak menampilkan data
-// konser/harga, hanya bentuk kartu, kategori, timer aturan 15 menit, dan tiket QR.
-export const COMPOSITION_HEIGHT = 290;
+// Satu komposisi animasi per slide onboarding (tinggi dasar 250; onboarding.tsx menskalakannya lagi
+// sesuai tinggi layar). Ilustrasi saja: tidak menampilkan data konser/harga, hanya bentuk kartu,
+// kategori, timer aturan 15 menit, dan tiket QR.
+export const COMPOSITION_HEIGHT = 250;
 
 const POSTERS = [
-  { from: colors.stage, to: colors['primary-glow'], label: 'Rock', rotate: -10, left: '4%', top: 70, delay: 120 },
-  { from: colors.primary, to: colors['primary-glow'], label: 'Pop', rotate: 3, left: '34%', top: 40, delay: 260 },
-  { from: colors['primary-glow'], to: colors.primary, label: 'Jazz', rotate: 12, left: '62%', top: 84, delay: 400 },
+  { from: colors.stage, to: colors['primary-glow'], label: 'Rock', rotate: -10, left: '6%', top: 62, delay: 120 },
+  { from: colors.primary, to: colors['primary-glow'], label: 'Pop', rotate: 3, left: '36%', top: 46, delay: 260 },
+  { from: colors['primary-glow'], to: colors.primary, label: 'Jazz', rotate: 12, left: '64%', top: 72, delay: 400 },
 ] as const;
 
 // 01 · temukan: tiga poster jatuh berjajar, kolom cari pop di atas, badge "Tersedia" mendarat.
@@ -34,22 +35,24 @@ export function DiscoverComposition({ active }: { active: boolean }) {
             colors={[p.from, p.to]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
-            className="h-40 w-28 justify-end rounded-xl border border-primary-foreground/20 p-3">
-            <Text variant="display" className="text-lg text-primary-foreground">
+            className="h-32 w-24 justify-end rounded-xl border border-primary-foreground/20 p-2.5">
+            <Text variant="display" className="text-base text-primary-foreground">
               {p.label}
             </Text>
           </LinearGradient>
         </Piece>
       ))}
-      <Piece active={active} delay={40} rotate={-2} style={{ position: 'absolute', left: '8%', right: '8%', top: 0 }}>
-        <View className="flex-row items-center gap-2 rounded-full bg-background px-4 py-3">
-          <Search color={colors['muted-foreground']} size={18} />
-          <Text className="text-muted-foreground">{t('Onboarding.slide1.search')}</Text>
+      <Piece active={active} delay={40} rotate={-2} style={{ position: 'absolute', left: '10%', right: '10%', top: 0 }}>
+        <View className="flex-row items-center gap-2 rounded-full bg-background px-3.5 py-2.5">
+          <Search color={colors['muted-foreground']} size={16} />
+          <Text className="text-xs text-muted-foreground" numberOfLines={1}>
+            {t('Onboarding.slide1.search')}
+          </Text>
         </View>
       </Piece>
       <Piece active={active} delay={720} rotate={-6} style={{ position: 'absolute', right: '6%', bottom: 4 }}>
-        <View className="rounded-full bg-background px-4 py-2">
-          <Text className="font-sans-semibold text-success">{t('Sales.badge.open')}</Text>
+        <View className="rounded-full bg-background px-3.5 py-1.5">
+          <Text className="font-sans-semibold text-xs text-success">{t('Sales.badge.open')}</Text>
         </View>
       </Piece>
     </View>
@@ -66,7 +69,7 @@ const CATEGORIES = [
 export function SecureComposition({ active }: { active: boolean }) {
   return (
     <View style={{ height: COMPOSITION_HEIGHT }} className="w-full justify-center">
-      <View className="gap-3 pt-10">
+      <View className="gap-2.5 pt-8">
         {CATEGORIES.map((c, i) => (
           <Piece
             key={c.name}
@@ -75,8 +78,8 @@ export function SecureComposition({ active }: { active: boolean }) {
             delay={200 + i * 170}
             rotate={i === 1 ? 2 : -2}
             style={{ alignSelf: c.align }}>
-            <View className="w-56 flex-row items-center justify-between rounded-xl bg-background px-4 py-4">
-              <Text variant="display" className="text-lg">
+            <View className="w-52 flex-row items-center justify-between rounded-xl bg-background px-4 py-3">
+              <Text variant="display" className="text-base">
                 {c.name}
               </Text>
               <Text variant="mono" className="font-mono-semibold text-primary">
@@ -87,9 +90,9 @@ export function SecureComposition({ active }: { active: boolean }) {
         ))}
       </View>
       <Piece active={active} delay={40} rotate={8} drift style={{ position: 'absolute', right: 0, top: 0 }}>
-        <View className="flex-row items-center gap-2 rounded-full bg-stage px-4 py-3">
-          <Clock color={colors['primary-foreground']} size={18} />
-          <Text variant="mono" className="font-mono-semibold text-lg text-primary-foreground">
+        <View className="flex-row items-center gap-2 rounded-full bg-stage px-3.5 py-2.5">
+          <Clock color={colors['primary-foreground']} size={16} />
+          <Text variant="mono" className="font-mono-semibold text-base text-primary-foreground">
             15:00
           </Text>
         </View>
@@ -107,7 +110,7 @@ function DecorativeQr() {
       {QR_ROWS.map((row, r) => (
         <View key={r} className="flex-row gap-1">
           {row.split('').map((cell, c) => (
-            <View key={c} className={cell === '1' ? 'h-4 w-4 rounded-sm bg-foreground' : 'h-4 w-4'} />
+            <View key={c} className={cell === '1' ? 'h-3.5 w-3.5 rounded-sm bg-foreground' : 'h-3.5 w-3.5'} />
           ))}
         </View>
       ))}
@@ -120,7 +123,7 @@ export function EnterComposition({ active }: { active: boolean }) {
   return (
     <View style={{ height: COMPOSITION_HEIGHT }} className="w-full items-center justify-center">
       <Piece active={active} delay={100} rotate={-4}>
-        <View className="w-60 overflow-hidden rounded-xl border border-border bg-surface">
+        <View className="w-56 overflow-hidden rounded-xl border border-border bg-surface">
           <View className="flex-row items-center justify-between px-4 py-3">
             <Text variant="label">{t('Onboarding.slide3.gate')}</Text>
             <View className="h-2 w-2 rounded-full bg-primary" />
@@ -131,7 +134,7 @@ export function EnterComposition({ active }: { active: boolean }) {
             <View className="mx-1 flex-1 border-t border-dashed border-input" />
             <View className="-mr-3 h-6 w-6 rounded-full bg-background" />
           </View>
-          <View className="items-center p-5">
+          <View className="items-center p-4">
             <DecorativeQr />
           </View>
         </View>
@@ -143,9 +146,9 @@ export function EnterComposition({ active }: { active: boolean }) {
         drift
         rotate={-10}
         style={{ position: 'absolute', right: 0, bottom: 10 }}>
-        <View className="flex-row items-center gap-2 rounded-full bg-success px-5 py-3">
-          <BadgeCheck color={colors['primary-foreground']} size={22} />
-          <Text variant="display" className="text-xl text-primary-foreground">
+        <View className="flex-row items-center gap-2 rounded-full bg-success px-4 py-2.5">
+          <BadgeCheck color={colors['primary-foreground']} size={18} />
+          <Text variant="display" className="text-lg text-primary-foreground">
             {t('Onboarding.slide3.valid')}
           </Text>
         </View>

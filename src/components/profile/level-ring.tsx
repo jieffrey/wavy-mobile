@@ -6,8 +6,10 @@ import { t } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 /** Ring progres level (DESIGN §4 Profil: Radial). `progress` 0..1 menuju level berikutnya. */
-export function LevelRing({ level, progress, size = 168 }: { level: number; progress: number; size?: number }) {
-  const stroke = 14;
+export function LevelRing({ level, progress, size = 148 }: { level: number; progress: number; size?: number }) {
+  const stroke = 12;
+  // angka level proporsional terhadap ring (bukan ukuran tetap) supaya tidak mepet ke garis ring
+  const levelSize = Math.round(size * 0.28);
   const r = (size - stroke) / 2;
   const circumference = 2 * Math.PI * r;
   const p = Math.max(0, Math.min(1, progress));
@@ -30,7 +32,7 @@ export function LevelRing({ level, progress, size = 168 }: { level: number; prog
       <Text variant="label" className="text-[10px]">
         {t('Profile.level.center')}
       </Text>
-      <Text variant="display" className="text-5xl leading-[52px]">
+      <Text variant="display" style={{ fontSize: levelSize, lineHeight: Math.round(levelSize * 1.1) }}>
         {level}
       </Text>
     </View>

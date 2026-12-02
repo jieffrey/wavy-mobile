@@ -50,11 +50,11 @@ export default function StaffLoginScreen() {
   return (
     <View className="flex-1 bg-background">
       <StatusBar style="light" />
-      <View className="overflow-hidden pb-10">
+      <View className="overflow-hidden pb-9">
         <LoginBackdrop />
-        <SafeAreaView edges={['top']} className="items-start gap-3 px-6 pt-10">
-          <View className="flex-row items-center gap-3">
-            <WavyLogo size={40} color={colors['primary-foreground']} />
+        <SafeAreaView edges={['top']} className="items-start gap-2 px-5 pt-6">
+          <View className="flex-row items-center gap-2.5">
+            <WavyLogo size={36} color={colors['primary-foreground']} />
             <Text variant="display" className="text-3xl text-primary-foreground">
               Wavy
             </Text>
@@ -69,7 +69,7 @@ export default function StaffLoginScreen() {
         <ScrollView
           keyboardShouldPersistTaps="handled"
           className="flex-1 rounded-t-3xl bg-background"
-          contentContainerClassName="gap-5 px-6 pb-10 pt-8">
+          contentContainerClassName="gap-5 px-5 pb-8 pt-6">
           <View className="gap-1">
             <Text variant="display" className="text-2xl" accessibilityRole="header">
               {reauth ? t('Staff.login.reauthTitle') : t('Staff.login.title')}

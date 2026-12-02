@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Building2, CalendarDays, MapPin, Mic2, Star, UserRound } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { BuyBar } from '@/components/concerts/buy-bar';
 import { BackHeader } from '@/components/ui/back-header';
@@ -72,6 +72,9 @@ export default function ConcertDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const concert = useConcert(id);
   const c = concert.data;
+  // poster maks ±48% tinggi layar (dan tetap ≤ 460): judul & info terlihat tanpa harus scroll dulu
+  const { height } = useWindowDimensions();
+  const posterMax = Math.min(460, Math.round(height * 0.48));
 
   if (concert.loading) {
     return (
@@ -114,10 +117,11 @@ export default function ConcertDetailScreen() {
           title={c.title}
           size="lg"
           contentFit="contain"
-          className="aspect-[4/5] max-h-[460px] w-full"
+          className="aspect-[4/5] w-full"
+          style={{ maxHeight: posterMax }}
         />
 
-        <View className="gap-5 px-4 pt-5">
+        <View className="gap-5 px-4 pt-4">
           <View className="gap-2">
             <View className="flex-row flex-wrap items-center gap-2">
               <SalesBadge status={c.sales_status} />
@@ -127,7 +131,7 @@ export default function ConcertDetailScreen() {
                 </View>
               ) : null}
             </View>
-            <Text variant="display" className="text-3xl leading-9" accessibilityRole="header">
+            <Text variant="display" className="text-2xl leading-8" accessibilityRole="header">
               {c.title}
             </Text>
             {c.review_count > 0 ? (

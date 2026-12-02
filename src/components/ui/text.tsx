@@ -39,6 +39,15 @@ function mergeVariant(variant: string, className?: string): string {
   return cn(kept.join(' '), className);
 }
 
+/**
+ * Batas pembesaran dari pengaturan ukuran font sistem. Teks tetap ikut membesar (aksesibilitas),
+ * tapi tidak tak terbatas: di HP dengan font sistem "besar/terbesar", tanpa batas ini judul & tombol
+ * melebihi lebar layar dan semua layar terasa kebesaran.
+ */
+export const MAX_FONT_SCALE = 1.2;
+
 export function Text({ variant = 'body', className, ...props }: TextProps & { variant?: Variant }) {
-  return <RNText className={mergeVariant(VARIANTS[variant], className)} {...props} />;
+  return (
+    <RNText maxFontSizeMultiplier={MAX_FONT_SCALE} className={mergeVariant(VARIANTS[variant], className)} {...props} />
+  );
 }

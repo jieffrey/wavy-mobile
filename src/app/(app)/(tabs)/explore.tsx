@@ -6,7 +6,7 @@ import { FlatList, Pressable, RefreshControl, ScrollView, TextInput, View } from
 import { ConcertCard } from '@/components/concerts/concert-card';
 import { PageHeader, Screen } from '@/components/ui/screen';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
-import { Text } from '@/components/ui/text';
+import { MAX_FONT_SCALE, Text } from '@/components/ui/text';
 import { useApiResource } from '@/hooks/use-api-resource';
 import { t } from '@/i18n';
 import { apiGet } from '@/lib/api';
@@ -77,6 +77,7 @@ export default function ExploreScreen() {
           placeholderTextColor={colors['muted-foreground']}
           returnKeyType="search"
           autoCorrect={false}
+          maxFontSizeMultiplier={MAX_FONT_SCALE}
           accessibilityLabel={t('Explore.searchPlaceholder')}
           className="min-h-12 flex-1 font-sans text-base text-foreground"
         />

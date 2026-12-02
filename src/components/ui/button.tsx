@@ -32,7 +32,7 @@ interface ButtonProps extends Omit<PressableProps, 'children'> {
   size?: 'md' | 'lg';
 }
 
-/** Tombol: radius 8 (DESIGN §6), min tinggi 48 supaya mudah ditekan di HP. */
+/** Tombol: radius 8 (DESIGN §6), min tinggi 48 (lg 52) supaya mudah ditekan di HP tanpa terlihat kebesaran. */
 export function Button({
   label,
   variant = 'primary',
@@ -51,7 +51,7 @@ export function Button({
       disabled={inactive}
       className={cn(
         'flex-row items-center justify-center gap-2 rounded-lg px-4 active:opacity-80',
-        size === 'lg' ? 'min-h-14' : 'min-h-12',
+        size === 'lg' ? 'min-h-[52px]' : 'min-h-12',
         BOX[variant],
         inactive && 'opacity-50',
         className

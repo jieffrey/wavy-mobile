@@ -1,7 +1,7 @@
 import { forwardRef, type ComponentRef } from 'react';
 import { TextInput, View, type TextInputProps } from 'react-native';
 
-import { Text } from '@/components/ui/text';
+import { MAX_FONT_SCALE, Text } from '@/components/ui/text';
 import { cn } from '@/lib/cn';
 import { colors } from '@/theme/tokens';
 
@@ -23,6 +23,7 @@ export const Input = forwardRef<ComponentRef<typeof TextInput>, InputProps>(func
       <TextInput
         ref={ref}
         editable={editable}
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
         placeholderTextColor={colors['muted-foreground']}
         accessibilityLabel={label}
         className={cn(

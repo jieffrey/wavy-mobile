@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/cn';
@@ -56,17 +56,20 @@ export function EventPoster({
   size = 'md',
   contentFit = 'cover',
   className,
+  style,
 }: {
   src?: string | null;
   title: string;
   size?: PosterSize;
   contentFit?: 'cover' | 'contain';
   className?: string;
+  /** ukuran yang dihitung dari layar (mis. maxHeight), di luar kemampuan className */
+  style?: StyleProp<ViewStyle>;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
   const usable = src && src.trim() && failed !== src;
   return (
-    <View className={cn('overflow-hidden bg-stage', className)}>
+    <View className={cn('overflow-hidden bg-stage', className)} style={style}>
       {usable ? (
         <Image
           source={{ uri: src }}
