@@ -185,9 +185,11 @@ export const en: Messages = {
     paidBody: 'Your e-tickets have been issued and saved in the Tickets tab.',
     paymentOnline:
       'Pay with Midtrans (sandbox mode for the UKK project): bank transfer/VA, QRIS, or e-wallet. The order status updates once the payment succeeds.',
-    paymentManual: 'Online payment is not active yet. Payments are verified manually by the Wavy team, then tickets are issued automatically.',
+    paymentManual:
+      'Online payment is not active yet. Payments are verified manually by the Wavy team, then tickets are issued automatically.',
     cancelledTitle: 'Order cancelled',
-    cancelledBody: 'You cancelled this order, so its tickets went back to the quota. Order again if they are still available.',
+    cancelledBody:
+      'You cancelled this order, so its tickets went back to the quota. Order again if they are still available.',
     cancel: {
       cta: 'Cancel order',
       confirmTitle: 'Cancel this order?',
@@ -282,7 +284,8 @@ export const en: Messages = {
       emailPlaceholder: 'e.g. friend@gmail.com',
       invalidEmail: 'Enter a valid email.',
       warningTitle: 'Heads up',
-      warningBody: "Once transferred, the ticket moves to the recipient's account right away and your old QR stops working.",
+      warningBody:
+        "Once transferred, the ticket moves to the recipient's account right away and your old QR stops working.",
       cancel: 'Cancel',
       submit: 'Send ticket',
       sending: 'Sending...',
@@ -468,7 +471,8 @@ export const en: Messages = {
     session: {
       expired: 'Your staff session ended. Scanning still works offline.',
       relogin: 'Tap to sign in again before syncing.',
-      inactive: 'This staff account was deactivated. Ticket data was removed from the phone; tap to sign in and send the remaining scans.',
+      inactive:
+        'This staff account was deactivated. Ticket data was removed from the phone; tap to sign in and send the remaining scans.',
     },
     events: {
       title: 'Assigned events',
@@ -519,7 +523,16 @@ export const en: Messages = {
         event_ended: 'The event has ended.',
       },
     },
-    sync: { pending: '{n} scans not sent to the server yet', nothing: 'All scans have been sent' },
+    sync: {
+      pending: '{n} scans not sent to the server yet',
+      nothing: 'All scans have been sent',
+      offline: 'Offline — scans are stored on the phone and sent automatically when online.',
+      auto: 'Sent automatically when online.',
+      last: 'Last synced {time}',
+      rejected: '{n} scans rejected by the server (duplicate/outside assignment). See History.',
+      syncing: 'Syncing...',
+      now: 'Sync now',
+    },
     history: {
       title: 'Scan history',
       empty: 'No scans on this phone yet',

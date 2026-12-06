@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import { purgeEndedManifests, wipeAll, wipeManifests } from '@/lib/staff/db';
 import { releaseFeedback } from '@/lib/staff/feedback';
 import { useStaffSession } from '@/store/staff-session';
+import { StaffSyncProvider } from '@/store/staff-sync';
 import { colors } from '@/theme/tokens';
 
 /**
@@ -31,10 +32,12 @@ export default function StaffLayout() {
   }, [onSignOut, onInactive]);
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="events/[id]/index" />
-      <Stack.Screen name="events/[id]/scan" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
-    </Stack>
+    <StaffSyncProvider>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="events/[id]/index" />
+        <Stack.Screen name="events/[id]/scan" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+      </Stack>
+    </StaffSyncProvider>
   );
 }
