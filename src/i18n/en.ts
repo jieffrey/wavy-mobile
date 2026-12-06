@@ -65,6 +65,14 @@ export const en: Messages = {
     nameShort: 'Name must be at least 2 characters',
     nameLong: 'Name must be at most 80 characters',
   },
+  SeatCategory: {
+    badge: 'Numbered seats',
+    title: 'Pick your seats on the website',
+    body: 'This category is sold per seat. Choose your seats on the venue map on the Wavy website and pay there.',
+    openWeb: 'Open the seat map on the web',
+    openFailed: "The website couldn't be opened. Open Wavy in your browser and find this concert.",
+    notAllowed: 'Numbered-seat categories can only be bought on the website.',
+  },
   Checkout: {
     title: 'Checkout',
     oneCategoryHint: 'One transaction covers one ticket category, up to 4 tickets.',

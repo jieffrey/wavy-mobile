@@ -62,6 +62,14 @@ export const id = {
     nameShort: 'Nama minimal 2 karakter',
     nameLong: 'Nama maksimal 80 karakter',
   },
+  SeatCategory: {
+    badge: 'Kursi bernomor',
+    title: 'Pilih kursi lewat website',
+    body: 'Kategori ini dijual per kursi. Pilih kursimu di peta venue website Wavy, lalu bayar di sana.',
+    openWeb: 'Buka peta kursi di web',
+    openFailed: 'Website tidak bisa dibuka. Buka Wavy di browser lalu pilih konser ini.',
+    notAllowed: 'Kategori kursi bernomor hanya bisa dibeli lewat website.',
+  },
   Checkout: {
     title: 'Checkout',
     oneCategoryHint: 'Satu transaksi untuk satu kategori tiket, maksimal 4 tiket.',
