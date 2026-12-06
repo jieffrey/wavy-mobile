@@ -87,6 +87,28 @@ export interface Order {
   full_name?: string;
   email?: string;
   phone?: string;
+  /** pemegang per tiket dari checkout (NIK selalu ter-mask dari backend) */
+  holders?: { position: number; full_name: string; id_number: string }[];
+  /** pengiriman WhatsApp terakhir untuk order ini */
+  whatsapp_last?: WhatsAppLog | null;
+}
+
+export interface WhatsAppLog {
+  id: number;
+  template: string;
+  status: 'sent' | 'failed';
+  error: string;
+  created_at: string;
+}
+
+/** GET /me/checkout-profile: prefill checkout (NIK utuh hanya untuk pemilik akun) */
+export interface CheckoutProfile {
+  name: string;
+  email: string;
+  phone: string;
+  id_number: string;
+  birth_date: string | null;
+  gender: string;
 }
 
 export interface Ticket {
