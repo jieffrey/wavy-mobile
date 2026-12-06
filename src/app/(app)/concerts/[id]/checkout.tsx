@@ -25,6 +25,8 @@ import { salesNotOpen, salesWindow } from '@/lib/sales';
 import { useSession } from '@/store/session';
 import { colors } from '@/theme/tokens';
 import type { CheckoutProfile, TicketCategory } from '@/types/api';
+import { isSeatCategory, orderableCategory } from '@/lib/seat-category';
+import { SeatCategoryNotice } from '@/components/concerts/seat-category-notice';
 
 // Checkout (DESIGN §4 Column, versi HP): kategori → jumlah → data pemesan → pemegang tiket → persetujuan → ringkasan bawah.
 // Validasi = lib/validation checkoutSchema (aturan sama dengan web dan POST /orders).
@@ -39,7 +41,8 @@ type Holder = { fullName: string; idNumber: string };
 const emptyHolder: Holder = { fullName: '', idNumber: '' };
 
 const remainingOf = (c: TicketCategory) => c.remaining ?? Math.max(0, c.quota - c.sold);
-const isBuyable = (c: TicketCategory) => (c.sales_status ?? 'open') === 'open' && remainingOf(c) > 0;
+// kategori kursi bernomor hanya lewat website (src/lib/seat-category.ts)
+const isBuyable = (c: TicketCategory) => !isSeatCategory(c) && (c.sales_status ?? 'open') === 'open' && remainingOf(c) > 0;
 
 export default function CheckoutScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -164,8 +167,10 @@ export default function CheckoutScreen() {
 
   async function submit() {
     setOrderError(null);
-    if (!selected) {
-      setFormError(t('Checkout.errors.pickCategory'));
+    // penjaga terakhir: kategori seat tidak pernah dikirim dari mobile
+    const orderable = orderableCategory(c?.ticket_categories ?? [], categoryId);
+    if (!orderable) {
+      setFormError(t(selected && isSeatCategory(selected) ? 'SeatCategory.notAllowed' : 'Checkout.errors.pickCategory'));
       scroller.current?.scrollTo({ y: 0, animated: true });
       return;
     }
@@ -193,7 +198,7 @@ export default function CheckoutScreen() {
     try {
       const order = await apiPost<{ id: number }>('/orders', {
         event_id: Number(id),
-        ticket_category_id: selected.id,
+        ticket_category_id: orderable.id,
         quantity: qty,
         full_name: data.fullName,
         email: data.email,
@@ -290,6 +295,26 @@ export default function CheckoutScreen() {
               <Text className="text-muted-foreground">{t('ConcertDetail.noCategories')}</Text>
             ) : (
               c.ticket_categories.map((cat) => {
+                if (isSeatCategory(cat))
+                  return (
+                    <View
+                      key={cat.id}
+                      accessibilityState={{ disabled: true }}
+                      className="gap-2 rounded-xl border border-border bg-surface p-4">
+                      <View className="flex-row items-center justify-between gap-2">
+                        <Text variant="display" className="flex-1 text-base text-muted-foreground">
+                          {cat.name}
+                        </Text>
+                        <Text variant="mono" className="text-[11px] uppercase text-muted-foreground">
+                          {t('SeatCategory.badge')}
+                        </Text>
+                      </View>
+                      <Text variant="mono" className="text-muted-foreground">
+                        {formatIDR(cat.price)}
+                      </Text>
+                      <SeatCategoryNotice eventId={c.id} />
+                    </View>
+                  );
                 const buyable = isBuyable(cat);
                 const active = cat.id === categoryId;
                 return (

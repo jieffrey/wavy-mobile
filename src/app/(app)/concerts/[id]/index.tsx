@@ -19,6 +19,8 @@ import { htmlToText } from '@/lib/plain-text';
 import { salesWindow } from '@/lib/sales';
 import { colors } from '@/theme/tokens';
 import type { TicketCategory } from '@/types/api';
+import { isSeatCategory } from '@/lib/seat-category';
+import { SeatCategoryNotice } from '@/components/concerts/seat-category-notice';
 
 function InfoRow({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
@@ -64,6 +66,7 @@ function CategoryRow({ category }: { category: TicketCategory }) {
           {t('Common.remaining', { count: remainingOf(category) })}
         </Text>
       </View>
+      {isSeatCategory(category) ? <SeatCategoryNotice eventId={category.event_id} /> : null}
     </View>
   );
 }

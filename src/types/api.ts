@@ -44,6 +44,8 @@ export interface TicketCategory {
   /** periode penjualan kategori (v3); null = ikut tenggat event. Kategori nonaktif tidak dikirim backend. */
   sales_start_at?: string | null;
   sales_end_at?: string | null;
+  /** 'seat' = pilih kursi bernomor (hanya lewat website); tidak ada = per section */
+  selection_mode?: 'section' | 'seat';
 }
 
 export interface ConcertDetail extends Concert {

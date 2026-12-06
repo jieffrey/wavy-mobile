@@ -44,8 +44,11 @@ module.exports = {
     ],
     // Base URL API dibaca app lewat expo-constants (src/lib/api.ts). Isi EXPO_PUBLIC_API_URL di .env,
     // mis. http://192.168.1.10:1420/api/v1 (IP laptop di jaringan yang sama dengan HP).
+    // EXPO_PUBLIC_WEB_URL = alamat website Wavy (mis. http://192.168.1.10:3000) untuk membuka peta kursi
+    // kategori bertipe seat, yang belum bisa dipilih di app (src/lib/seat-category.ts).
     extra: {
       apiUrl: process.env.EXPO_PUBLIC_API_URL ?? '',
+      webUrl: process.env.EXPO_PUBLIC_WEB_URL ?? '',
     },
     experiments: {
       typedRoutes: true,
