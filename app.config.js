@@ -42,6 +42,11 @@ module.exports = {
       'expo-secure-store',
       'expo-font',
     ],
+    // Base URL API dibaca app lewat expo-constants (src/lib/api.ts). Isi EXPO_PUBLIC_API_URL di .env,
+    // mis. http://192.168.1.10:1420/api/v1 (IP laptop di jaringan yang sama dengan HP).
+    extra: {
+      apiUrl: process.env.EXPO_PUBLIC_API_URL ?? '',
+    },
     experiments: {
       typedRoutes: true,
       reactCompiler: true,

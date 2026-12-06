@@ -4,7 +4,17 @@
 // Bedanya: token dipegang session store (expo-secure-store), dan 401 pada request ber-token
 // memanggil handler logout supaya app kembali ke layar login.
 
-const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/+$/, '');
+import Constants from 'expo-constants';
+
+// Base URL dari konfigurasi app (app.config.js extra.apiUrl, diisi dari EXPO_PUBLIC_API_URL saat build/start).
+// Env dibaca langsung sebagai cadangan (mis. test di luar Expo).
+export function resolveApiBase(extra: unknown = Constants.expoConfig?.extra): string {
+  const fromConfig = (extra as { apiUrl?: unknown } | undefined)?.apiUrl;
+  const raw = typeof fromConfig === 'string' && fromConfig ? fromConfig : (process.env.EXPO_PUBLIC_API_URL ?? '');
+  return raw.trim().replace(/\/+$/, '');
+}
+
+const API_BASE = resolveApiBase();
 const TIMEOUT_MS = 15000;
 
 export class ApiError extends Error {
