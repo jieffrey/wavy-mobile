@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { CircleCheck, Clock } from 'lucide-react-native';
+import { CircleCheck, Clock, MessageCircle } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,9 +16,9 @@ import { t } from '@/i18n';
 import { apiGet, apiPost, ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/error-message';
 import { formatCountdown, formatDateTime, formatIDR } from '@/lib/format';
-import { createPayment, syncPaymentStatus } from '@/lib/payment';
+import { createPayment, getPaymentConfig, resendWhatsApp, syncPaymentStatus } from '@/lib/payment';
 import { colors } from '@/theme/tokens';
-import type { Order } from '@/types/api';
+import type { Order, WhatsAppLog } from '@/types/api';
 
 function Row({ label, value, mono }: { label: string; value: ReactNode; mono?: boolean }) {
   return (
@@ -49,16 +49,24 @@ export default function OrderDetailScreen() {
   const [cancelling, setCancelling] = useState(false);
   const [cancelError, setCancelError] = useState<unknown>(null);
   const backFromPayment = useRef(false);
+  const payment = useApiResource('payment-config', getPaymentConfig);
+  const simulation = payment.data?.mode === 'simulation';
 
   const { refresh } = order;
 
   // Tanya Midtrans lewat backend (untuk localhost tanpa webhook), lalu muat ulang order.
-  const sync = useCallback(async () => {
+  const sync = useCallback(async (afterPayment = false) => {
     if (!id) return;
     setChecking(true);
     setPayError(null);
     try {
-      await syncPaymentStatus(id);
+      const st = await syncPaymentStatus(id);
+      // baru kembali dari Midtrans dan lunas -> langsung ke tiket
+      if (afterPayment && st.status === 'paid') {
+        setChecking(false);
+        router.replace('/tickets');
+        return;
+      }
     } catch (err) {
       setPayError(err);
     } finally {
@@ -72,7 +80,7 @@ export default function OrderDetailScreen() {
     useCallback(() => {
       if (!backFromPayment.current) return;
       backFromPayment.current = false;
-      sync();
+      sync(true);
     }, [sync])
   );
 
@@ -84,6 +92,10 @@ export default function OrderDetailScreen() {
 
   async function pay() {
     if (!id) return;
+    if (simulation) {
+      router.push({ pathname: '/orders/[id]/simulate', params: { id } });
+      return;
+    }
     setPaying(true);
     setPayError(null);
     try {
@@ -143,7 +155,7 @@ export default function OrderDetailScreen() {
         refreshControl={
           <RefreshControl
             refreshing={order.refreshing}
-            onRefresh={pending ? sync : refresh}
+            onRefresh={pending ? () => sync() : refresh}
             tintColor={colors.primary}
             colors={[colors.primary]}
           />
@@ -213,6 +225,7 @@ export default function OrderDetailScreen() {
             </View>
             <Text className="text-success">{t('OrderDetail.paidBody')}</Text>
             <Button label={t('OrderDetail.openTickets')} onPress={() => router.navigate('/tickets')} className="mt-1" />
+            <ResendWhatsApp orderId={o.id} last={o.whatsapp_last ?? null} />
           </View>
         ) : null}
 
@@ -271,7 +284,29 @@ export default function OrderDetailScreen() {
           </View>
         ) : null}
 
-        {pending ? (
+        {o.holders?.length ? (
+          <View className="rounded-xl border border-border p-4">
+            <Text variant="label" className="pb-1">
+              {t('OrderDetail.holders')}
+            </Text>
+            {o.holders.map((h) => (
+              <Row
+                key={h.position}
+                label={t('OrderDetail.holderLine', { n: h.position })}
+                value={
+                  <View className="flex-1 items-end">
+                    <Text className="font-sans-medium">{h.full_name}</Text>
+                    <Text variant="mono" className="text-xs text-muted-foreground">
+                      {h.id_number}
+                    </Text>
+                  </View>
+                }
+              />
+            ))}
+          </View>
+        ) : null}
+
+        {pending && !simulation ? (
           <Text className="text-xs text-muted-foreground">
             {notConfigured ? t('OrderDetail.paymentManual') : t('OrderDetail.paymentOnline')}
           </Text>
@@ -329,9 +364,52 @@ export default function OrderDetailScreen() {
             variant="outline"
             loading={checking}
             disabled={paying}
-            onPress={sync}
+            onPress={() => sync()}
           />
         </SafeAreaView>
+      ) : null}
+    </View>
+  );
+}
+
+/** "Kirim ulang ke WhatsApp" (order lunas). Hasil terkirim/gagal tampil di bawah tombol; error = pesan, bukan sukses palsu. */
+function ResendWhatsApp({ orderId, last }: { orderId: number; last: WhatsAppLog | null }) {
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<WhatsAppLog | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const shown = result ?? last;
+
+  async function resend() {
+    setBusy(true);
+    setError(null);
+    try {
+      setResult(await resendWhatsApp(orderId));
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <View className="gap-1.5">
+      <Button
+        label={busy ? t('OrderDetail.whatsapp.sending') : t('OrderDetail.whatsapp.resend')}
+        variant="outline"
+        loading={busy}
+        onPress={resend}
+        icon={<MessageCircle color={colors.success} size={18} />}
+      />
+      {error ? (
+        <InlineError message={errorMessage(error)} />
+      ) : shown ? (
+        <Text
+          accessibilityLiveRegion="polite"
+          className={shown.status === 'sent' ? 'text-xs text-muted-foreground' : 'text-xs font-sans-semibold text-destructive'}>
+          {t(shown.status === 'sent' ? 'OrderDetail.whatsapp.sentAt' : 'OrderDetail.whatsapp.failedAt', {
+            when: formatDateTime(shown.created_at),
+          })}
+        </Text>
       ) : null}
     </View>
   );

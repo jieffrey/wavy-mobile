@@ -1,4 +1,29 @@
 import { apiGet, apiPost } from '@/lib/api';
+import type { WhatsAppLog } from '@/types/api';
+
+// PAYMENT_MODE backend: simulation = halaman bayar Wavy (POST /payments/:id/simulate), midtrans = Snap di WebView.
+export type PaymentMode = 'simulation' | 'midtrans';
+export const SIMULATED_METHODS = [
+  'va_bca',
+  'va_bni',
+  'va_bri',
+  'va_mandiri',
+  'qris',
+  'gopay',
+  'ovo',
+  'dana',
+  'shopeepay',
+] as const;
+export type SimulatedMethod = (typeof SIMULATED_METHODS)[number];
+
+export const getPaymentConfig = () => apiGet<{ mode: PaymentMode; order_expiry_minutes: number }>('/payments/config');
+
+export const simulatePayment = (orderId: number | string, method: SimulatedMethod) =>
+  apiPost<{ id: number; status: string }>(`/payments/${orderId}/simulate`, { method });
+
+/** POST /orders/:id/whatsapp/resend (order lunas; rate limit di backend) */
+export const resendWhatsApp = (orderId: number | string) =>
+  apiPost<WhatsAppLog>(`/orders/${orderId}/whatsapp/resend`);
 
 // Midtrans Snap lewat backend (wavy-next/docs/MIDTRANS.md):
 // POST /orders/:id/pay → { token, redirect_url }; GET /orders/:id/payment-status → tanya Midtrans lalu terapkan.

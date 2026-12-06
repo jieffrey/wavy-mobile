@@ -55,12 +55,23 @@ Kalau IP laptop berganti (pindah Wi-Fi), ulangi langkah 1–2.
 - **"Project is incompatible with this version of Expo Go"**: perbarui Expo Go dari Play Store/App Store.
 - **OTP tidak masuk**: OTP dikirim lewat SMTP backend (`SMTP_*` di `.env` backend); cek folder spam.
 
-## Pembayaran (Midtrans sandbox)
+## Checkout & pembayaran
 
-"Bayar sekarang" di detail pesanan memanggil `POST /orders/:id/pay`, lalu membuka `redirect_url` Snap di
-WebView dalam app. Setelah selesai/ditutup, app memanggil `GET /orders/:id/payment-status` supaya status
-pesanan ter-update walaupun webhook Midtrans tidak sampai ke laptop. Panduan kartu/VA uji:
-`wavy-next/docs/MIDTRANS.md`.
+Checkout memakai aturan yang sama dengan web dan backend (`src/lib/validation.ts` = `wavy-next/src/lib/checkout-schema.ts`):
+nama lengkap, email, nomor WhatsApp (08xx/628xx/+628xx, dikirim sebagai 628xx), NIK 16 digit, tanggal lahir, jenis
+kelamin, pemegang tiket per tiket (tiket 1 bisa "sama dengan pemesan"), dan dua persetujuan wajib. Data profil diisi
+otomatis dari `GET /me/checkout-profile`. Error dari server (`VALIDATION_ERROR { field }`) tampil di field yang sama.
+
+Cara bayar mengikuti `PAYMENT_MODE` backend (dibaca dari `GET /payments/config`):
+
+- **simulation** (default): setelah pesanan dibuat app langsung membuka halaman bayar demo, pilih metode, lalu
+  "Bayar sekarang" (`POST /payments/:id/simulate`). E-ticket terbit dan app pindah ke tab Tiket.
+- **midtrans**: "Bayar sekarang" di detail pesanan memanggil `POST /orders/:id/pay`, lalu membuka `redirect_url` Snap
+  di WebView. Setelah selesai/ditutup, app memanggil `GET /orders/:id/payment-status` (webhook tidak sampai ke laptop);
+  bila lunas, app pindah ke tab Tiket. Panduan kartu/VA uji: `wavy-next/docs/MIDTRANS.md`.
+
+Pesanan lunas punya tombol "Kirim ulang ke WhatsApp" (`POST /orders/:id/whatsapp/resend`, rate limit di backend).
+Base URL API dibaca dari `app.config.js` (`extra.apiUrl`, diisi dari `EXPO_PUBLIC_API_URL`).
 
 ## Perintah
 

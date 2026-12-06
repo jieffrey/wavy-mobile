@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Minus, Plus } from 'lucide-react-native';
-import { useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -14,18 +14,20 @@ import { ErrorState, InlineError, LoadingState } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { useConcert } from '@/hooks/use-concert';
 import { t } from '@/i18n';
-import { apiPost, ApiError } from '@/lib/api';
+import { apiGet, apiPost, ApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { errorMessage } from '@/lib/error-message';
-import { buyerSchema, validateForm } from '@/lib/validation';
+import { getPaymentConfig, type PaymentMode } from '@/lib/payment';
+import { checkoutErrors, formFieldFromApi, messageKeyForApiField, normalizeWaNumber } from '@/lib/validation';
 import { formatDateTime, formatIDR } from '@/lib/format';
 import { htmlToText } from '@/lib/plain-text';
 import { salesNotOpen, salesWindow } from '@/lib/sales';
 import { useSession } from '@/store/session';
 import { colors } from '@/theme/tokens';
-import type { TicketCategory } from '@/types/api';
+import type { CheckoutProfile, TicketCategory } from '@/types/api';
 
-// Checkout (DESIGN §4 Column, versi HP): kategori → jumlah → data pemesan → S&K → ringkasan bawah.
+// Checkout (DESIGN §4 Column, versi HP): kategori → jumlah → data pemesan → pemegang tiket → persetujuan → ringkasan bawah.
+// Validasi = lib/validation checkoutSchema (aturan sama dengan web dan POST /orders).
 // Satu kategori per pesanan, maksimal 4 tiket (PRD + backend MAX_TICKETS_PER_ORDER).
 const MAX_TICKETS = 4;
 // Kode yang berarti pilihan tiket harus diulang setelah kuota terbaru dimuat (sama dengan web).
@@ -33,7 +35,8 @@ const RESELECT_CODES = ['QUOTA_EXCEEDED', 'ORDER_EXPIRED', 'INVALID_QUANTITY'];
 
 type Gender = 'L' | 'P';
 type Consent = 'Ya' | 'Tidak';
-type Field = 'firstName' | 'email' | 'phone' | 'idNumber' | 'dob' | 'gender' | 'agreeTerms' | 'agreeData';
+type Holder = { fullName: string; idNumber: string };
+const emptyHolder: Holder = { fullName: '', idNumber: '' };
 
 const remainingOf = (c: TicketCategory) => c.remaining ?? Math.max(0, c.quota - c.sold);
 const isBuyable = (c: TicketCategory) => (c.sales_status ?? 'open') === 'open' && remainingOf(c) > 0;
@@ -44,11 +47,9 @@ export default function CheckoutScreen() {
   const concert = useConcert(id);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  const [names] = useState(() => (customer?.name ?? '').trim().split(/\s+/));
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [qty, setQty] = useState(1);
-  const [firstName, setFirstName] = useState(names[0] ?? '');
-  const [lastName, setLastName] = useState(names.slice(1).join(' '));
+  const [fullName, setFullName] = useState(customer?.name ?? '');
   const [email, setEmail] = useState(customer?.email ?? '');
   const [phone, setPhone] = useState('');
   const [idNumber, setIdNumber] = useState('');
@@ -56,16 +57,49 @@ export default function CheckoutScreen() {
   const [dobMonth, setDobMonth] = useState('');
   const [dobYear, setDobYear] = useState('');
   const [gender, setGender] = useState<Gender | ''>('');
-  const [waConsent, setWaConsent] = useState<Consent>('Tidak');
+  const [waConsent, setWaConsent] = useState<Consent>('Ya');
+  // pemegang tiket ke-n; tiket 1 bisa memakai data pemesan
+  const [holders, setHolders] = useState<Holder[]>([]);
+  const [sameAsBuyer, setSameAsBuyer] = useState(true);
+  const [saveProfile, setSaveProfile] = useState(false);
+  const [prefillError, setPrefillError] = useState(false);
+  const [paymentMode, setPaymentMode] = useState<PaymentMode | null>(null);
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [agreeData, setAgreeData] = useState(false);
-  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
   const [orderError, setOrderError] = useState<unknown>(null);
   const [submitting, setSubmitting] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
 
   const c = concert.data;
+
+  // Prefill dari profil (GET /me/checkout-profile) hanya untuk field yang masih kosong; gagal = pesan, bukan data palsu.
+  useEffect(() => {
+    let alive = true;
+    apiGet<CheckoutProfile>('/me/checkout-profile')
+      .then((p) => {
+        if (!alive) return;
+        setFullName((v) => v || p.name || '');
+        setEmail((v) => v || p.email || '');
+        setPhone((v) => v || p.phone || '');
+        setIdNumber((v) => v || p.id_number || '');
+        if (p.birth_date) {
+          const [y, m, d] = p.birth_date.slice(0, 10).split('-');
+          setDobYear((v) => v || y);
+          setDobMonth((v) => v || m);
+          setDobDay((v) => v || d);
+        }
+        if (p.gender === 'L' || p.gender === 'P') setGender((v) => v || (p.gender as Gender));
+      })
+      .catch(() => alive && setPrefillError(true));
+    getPaymentConfig()
+      .then((cfg) => alive && setPaymentMode(cfg.mode))
+      .catch(() => alive && setPaymentMode(null));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   if (concert.loading) {
     return (
@@ -117,22 +151,16 @@ export default function CheckoutScreen() {
     setFormError('');
   }
 
-  // zod (lib/validation buyerSchema): satu pesan per field, aturan sama dengan POST /orders
-  function validate(): boolean {
-    const checked = validateForm<typeof buyerSchema, Field>(buyerSchema, {
-      firstName,
-      lastName,
-      email,
-      phone,
-      idNumber,
-      dob: { day: dobDay, month: dobMonth, year: dobYear },
-      gender,
-      agreeTerms,
-      agreeData,
+  // satu entri per tiket; tiket 1 = data pemesan bila "sama dengan pemesan" dicentang
+  const holderValues: Holder[] = Array.from({ length: qty }, (_, i) =>
+    i === 0 && sameAsBuyer ? { fullName, idNumber } : (holders[i] ?? emptyHolder)
+  );
+  const setHolder = (i: number, patch: Partial<Holder>) =>
+    setHolders((prev) => {
+      const next = Array.from({ length: Math.max(prev.length, i + 1) }, (_, k) => prev[k] ?? emptyHolder);
+      next[i] = { ...next[i], ...patch };
+      return next;
     });
-    setErrors(checked.errors ?? {});
-    return checked.errors === null;
-  }
 
   async function submit() {
     setOrderError(null);
@@ -141,10 +169,25 @@ export default function CheckoutScreen() {
       scroller.current?.scrollTo({ y: 0, animated: true });
       return;
     }
-    if (!validate()) {
+    const checked = checkoutErrors({
+      fullName,
+      email,
+      phone,
+      idNumber,
+      dob: { day: dobDay, month: dobMonth, year: dobYear },
+      gender: gender as Gender,
+      waConsent,
+      holders: holderValues,
+      agreeTerms: agreeTerms as true,
+      agreeData: agreeData as true,
+    });
+    if (checked.errors) {
+      setErrors(checked.errors);
       setFormError(t('Checkout.errors.completeForm'));
       return;
     }
+    const data = checked.data;
+    setErrors({});
     setFormError('');
     setSubmitting(true);
     try {
@@ -152,16 +195,32 @@ export default function CheckoutScreen() {
         event_id: Number(id),
         ticket_category_id: selected.id,
         quantity: qty,
-        full_name: `${firstName} ${lastName}`.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        id_number: idNumber.trim(),
-        birth_date: `${dobYear}-${dobMonth.padStart(2, '0')}-${dobDay.padStart(2, '0')}`,
-        gender: gender || null,
-        wa_consent: waConsent,
+        full_name: data.fullName,
+        email: data.email,
+        phone: data.phone,
+        id_number: data.idNumber,
+        birth_date: data.dob,
+        gender: data.gender,
+        wa_consent: data.waConsent,
+        holders: data.holders.map((h) => ({ full_name: h.fullName, id_number: h.idNumber })),
+        agree_terms: true,
+        agree_data: true,
+        save_to_profile: saveProfile,
       });
-      router.replace({ pathname: '/orders/[id]', params: { id: String(order.id) } });
+      // mode simulasi: langsung ke halaman bayar Wavy; Midtrans: detail order (tombol Bayar membuka Snap)
+      router.replace(
+        paymentMode === 'simulation'
+          ? { pathname: '/orders/[id]/simulate', params: { id: String(order.id) } }
+          : { pathname: '/orders/[id]', params: { id: String(order.id) } }
+      );
     } catch (err) {
+      // VALIDATION_ERROR { field } dari server -> pesan di field yang sama
+      if (err instanceof ApiError && err.code === 'VALIDATION_ERROR' && typeof err.details.field === 'string') {
+        const field = err.details.field;
+        setErrors({ [formFieldFromApi(field)]: t(messageKeyForApiField(field)) });
+        setFormError(t('Checkout.errors.completeForm'));
+        return;
+      }
       setOrderError(err);
       scroller.current?.scrollTo({ y: 0, animated: true });
       if (err instanceof ApiError && err.code && RESELECT_CODES.includes(err.code)) concert.refresh();
@@ -329,26 +388,22 @@ export default function CheckoutScreen() {
 
           {/* 2. Data pemesan */}
           <View className="gap-4">
-            <Text variant="display" className="text-xl" accessibilityRole="header">
-              {t('Checkout.form.title')}
-            </Text>
-            <View className="flex-row gap-3">
-              <Input
-                className="flex-1"
-                label={t('Checkout.form.firstName')}
-                value={firstName}
-                onChangeText={setFirstName}
-                error={errors.firstName}
-                autoComplete="given-name"
-              />
-              <Input
-                className="flex-1"
-                label={t('Checkout.form.lastName')}
-                value={lastName}
-                onChangeText={setLastName}
-                autoComplete="family-name"
-              />
+            <View className="gap-1">
+              <Text variant="display" className="text-xl" accessibilityRole="header">
+                {t('Checkout.form.title')}
+              </Text>
+              <Text className="text-xs text-muted-foreground">{t('Checkout.form.hint')}</Text>
             </View>
+            {prefillError ? <InlineError message={t('Checkout.form.prefillFailed')} /> : null}
+            <Input
+              label={t('Checkout.form.fullName')}
+              placeholder={t('Checkout.form.fullNamePlaceholder')}
+              value={fullName}
+              onChangeText={setFullName}
+              error={errors.fullName}
+              autoComplete="name"
+              maxLength={100}
+            />
             <Input
               label={t('Checkout.form.email')}
               placeholder={t('Checkout.form.emailPlaceholder')}
@@ -362,18 +417,22 @@ export default function CheckoutScreen() {
             <Input
               label={t('Checkout.form.phone')}
               placeholder={t('Checkout.form.phonePlaceholder')}
+              hint={t('Checkout.form.phoneHint')}
               value={phone}
               onChangeText={setPhone}
+              onBlur={() => phone.trim() && setPhone(normalizeWaNumber(phone))}
               error={errors.phone}
               keyboardType="phone-pad"
               autoComplete="tel"
             />
             <Input
               label={t('Checkout.form.idNumber')}
+              placeholder={t('Checkout.form.idNumberPlaceholder')}
               value={idNumber}
-              onChangeText={setIdNumber}
+              onChangeText={(v) => setIdNumber(v.replace(/\D/g, '').slice(0, 16))}
               error={errors.idNumber}
-              maxLength={50}
+              keyboardType="number-pad"
+              maxLength={16}
             />
             <View className="gap-1.5">
               <Text className="font-sans-medium">{t('Checkout.form.dob')}</Text>
@@ -424,9 +483,60 @@ export default function CheckoutScreen() {
                 { value: 'Tidak', label: t('Checkout.form.no') },
               ]}
             />
+            <Checkbox checked={saveProfile} onChange={setSaveProfile} label={t('Checkout.form.saveProfile')} />
           </View>
 
-          {/* 3. S&K */}
+          {/* 3. Pemegang tiket (satu per tiket) */}
+          {selected ? (
+            <View className="gap-4">
+              <View className="gap-1">
+                <Text variant="display" className="text-xl" accessibilityRole="header">
+                  {t('Checkout.holders.title')}
+                </Text>
+                <Text className="text-xs text-muted-foreground">{t('Checkout.holders.hint')}</Text>
+              </View>
+              {holderValues.map((h, i) => {
+                const linked = i === 0 && sameAsBuyer;
+                return (
+                  <View key={i} className="gap-3 rounded-xl border border-border p-4">
+                    <Text variant="label">{t('Checkout.holders.ticket', { n: i + 1 })}</Text>
+                    {i === 0 ? (
+                      <Checkbox
+                        checked={sameAsBuyer}
+                        onChange={(next) => {
+                          // lepas centang: salin data pemesan sebagai awal supaya tidak mengetik ulang
+                          if (!next) setHolder(0, { fullName, idNumber });
+                          setSameAsBuyer(next);
+                        }}
+                        label={t('Checkout.holders.sameAsBuyer')}
+                      />
+                    ) : null}
+                    <Input
+                      label={t('Checkout.form.fullName')}
+                      placeholder={t('Checkout.form.fullNamePlaceholder')}
+                      value={h.fullName}
+                      editable={!linked}
+                      onChangeText={(v) => setHolder(i, { fullName: v })}
+                      error={linked ? null : errors[`holders.${i}.fullName`]}
+                      maxLength={100}
+                    />
+                    <Input
+                      label={t('Checkout.form.idNumber')}
+                      placeholder={t('Checkout.form.idNumberPlaceholder')}
+                      value={h.idNumber}
+                      editable={!linked}
+                      onChangeText={(v) => setHolder(i, { idNumber: v.replace(/\D/g, '').slice(0, 16) })}
+                      error={linked ? null : errors[`holders.${i}.idNumber`]}
+                      keyboardType="number-pad"
+                      maxLength={16}
+                    />
+                  </View>
+                );
+              })}
+            </View>
+          ) : null}
+
+          {/* 4. Persetujuan */}
           <View className="gap-3">
             <View className="flex-row items-center justify-between">
               <Text variant="display" className="text-xl" accessibilityRole="header">
@@ -453,7 +563,9 @@ export default function CheckoutScreen() {
           </View>
 
           <View className="rounded-lg bg-info-subtle p-3">
-            <Text className="text-xs text-info">{t('Checkout.paymentNotice')}</Text>
+            <Text className="text-xs text-info">
+              {paymentMode === 'simulation' ? t('Checkout.paymentNoticeDemo') : t('Checkout.paymentNotice')}
+            </Text>
           </View>
         </ScrollView>
 
