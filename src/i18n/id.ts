@@ -12,9 +12,9 @@ export const id = {
       body: 'Now you can easily send your tickets to friends or family and enjoy every unforgettable moment together.',
     },
     slide2: {
-      kicker: '02 · amankan',
-      title: 'Pilih tiket,\nkunci 15 menit.',
-      body: 'Satu kategori, maksimal 4 tiket per pesanan. Bayar lewat Midtrans sebelum waktunya habis.',
+      title: 'Feel the Music,\nLive the Moment.',
+      body: 'Discover amazing concerts and enjoy unforgettable moments with Wavy.',
+      next: 'Continue',
     },
     slide3: {
       kicker: '03 · masuk',
