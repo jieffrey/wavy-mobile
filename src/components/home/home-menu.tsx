@@ -1,54 +1,91 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { CalendarDays, Languages, MessageCircleQuestion, UserRound, X, type LucideIcon } from 'lucide-react-native';
-import { Modal, Pressable, View } from 'react-native';
+import { useState } from 'react';
+import { Modal, Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { WavyLogo } from '@/components/brand/wavy-logo';
 import { Text } from '@/components/ui/text';
 import { useLanguageChooser } from '@/hooks/use-language-chooser';
 import { t } from '@/i18n';
 import { openWebPage, webPageUrl } from '@/lib/web-links';
 import { colors } from '@/theme/tokens';
 
+// Menu Beranda (ikon ☰): tombol tutup bulat, kartu menu (Akun, Kalender Event, Bahasa, Pusat Bantuan),
+// lalu dua stiker foto Wavy yang "melayang" di bawahnya. Kedua gambar sudah berbingkai putih & sedikit miring
+// dari aslinya; di sini hanya ditambah putaran tipis dan bayangan.
+
+const STICKER_WIDE = require('../../../assets/images/onboarding/wavy-3-horizontal.png') as number;
+const STICKER_SQUARE = require('../../../assets/images/onboarding/wavy-1-kotak.png') as number;
+// rasio asli (lebar / tinggi) file PNG
+const WIDE_RATIO = 843 / 597;
+const SQUARE_RATIO = 799 / 784;
+
+const softShadow = {
+  shadowColor: colors.foreground,
+  shadowOpacity: 0.12,
+  shadowRadius: 14,
+  shadowOffset: { width: 0, height: 6 },
+};
+
 function Row({ icon: Icon, label, onPress, last }: { icon: LucideIcon; label: string; onPress: () => void; last?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      className={`min-h-12 flex-row items-center gap-4 px-4 py-3 active:bg-muted ${last ? '' : 'border-b border-border'}`}>
-      <Icon color={colors.foreground} size={20} strokeWidth={1.8} />
-      <Text className="font-sans-medium text-sm">{label}</Text>
+      className={`min-h-14 flex-row items-center gap-4 px-5 py-3.5 active:bg-muted ${last ? '' : 'border-b border-border'}`}>
+      <Icon color={colors.foreground} size={21} strokeWidth={1.8} />
+      <Text className="font-sans-medium text-[15px] text-foreground">{label}</Text>
     </Pressable>
   );
 }
 
-/** Kartu foto miring (ilustrasi onboarding Wavy) sebagai hiasan di bawah menu. */
-function Polaroid({ source, rotate, className }: { source: number; rotate: string; className: string }) {
+/**
+ * Stiker foto: gambar transparan berbingkai putih. Bayangan hanya di iOS (mengikuti bentuk gambar);
+ * elevation Android akan menggambar kotak bayangan di sekeliling area transparan, jadi tidak dipakai.
+ */
+function Sticker({ source, width, ratio, rotate, style }: { source: number; width: number; ratio: number; rotate: string; style: object }) {
   return (
     <View
-      className={`absolute rounded-xl bg-background p-2 pb-8 ${className}`}
-      style={{
-        transform: [{ rotate }],
-        shadowColor: colors.foreground,
-        shadowOpacity: 0.15,
-        shadowRadius: 12,
-        shadowOffset: { width: 0, height: 6 },
-        elevation: 6,
-      }}>
-      <Image source={source} contentFit="cover" style={{ width: '100%', flex: 1, borderRadius: 8 }} accessible={false} />
-      <View className="absolute bottom-1.5 left-0 right-0 flex-row items-center justify-center gap-1">
-        <WavyLogo size={16} color={colors.primary} />
-        <Text variant="display" className="text-xs text-foreground">
-          Wavy
-        </Text>
-      </View>
+      pointerEvents="none"
+      style={[{ position: 'absolute', width, height: width / ratio, transform: [{ rotate }] }, Platform.OS === 'ios' ? softShadow : null, style]}>
+      <Image source={source} contentFit="contain" style={{ flex: 1 }} accessible={false} />
     </View>
   );
 }
 
-/** Menu Beranda (ikon ☰): Akun, Kalender Event, Bahasa, Pusat Bantuan. */
+/** Area hiasan: ukuran stiker mengikuti lebar layar, lalu diperkecil kalau tinggi area tidak cukup. */
+function Stickers() {
+  const { width } = useWindowDimensions();
+  const [area, setArea] = useState(0);
+  // stiker kotak mulai di 62% tinggi stiker lebar (saling tumpuk sedikit, seperti foto yang ditaruh)
+  const OVERLAP = 0.62;
+  const wide = width * 0.66;
+  const square = width * 0.56;
+  const needed = (wide / WIDE_RATIO) * OVERLAP + square / SQUARE_RATIO + 24;
+  const scale = area > 0 ? Math.min(1, area / needed) : 1;
+  const wideW = wide * scale;
+  const squareW = square * scale;
+
+  return (
+    <View className="flex-1" onLayout={(e) => setArea(e.nativeEvent.layout.height)}>
+      {area > 0 ? (
+        <>
+          <Sticker source={STICKER_WIDE} width={wideW} ratio={WIDE_RATIO} rotate="-4deg" style={{ top: 12, left: width * 0.05 }} />
+          <Sticker
+            source={STICKER_SQUARE}
+            width={squareW}
+            ratio={SQUARE_RATIO}
+            rotate="4deg"
+            style={{ top: 12 + (wideW / WIDE_RATIO) * OVERLAP, right: width * 0.06 }}
+          />
+        </>
+      ) : null}
+    </View>
+  );
+}
+
 export function HomeMenu({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const chooseLanguage = useLanguageChooser('/');
   const go = (fn: () => void) => () => {
@@ -59,8 +96,8 @@ export function HomeMenu({ visible, onClose }: { visible: boolean; onClose: () =
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <View className="flex-1 bg-background/90">
-        <SafeAreaView edges={['top', 'bottom']} className="flex-1">
+      <View className="flex-1 bg-surface/95">
+        <SafeAreaView edges={['top', 'bottom', 'left', 'right']} className="flex-1">
           <View className="px-4 pt-2">
             <Pressable
               accessibilityRole="button"
@@ -68,7 +105,7 @@ export function HomeMenu({ visible, onClose }: { visible: boolean; onClose: () =
               onPress={onClose}
               hitSlop={8}
               className="h-11 w-11 items-center justify-center rounded-full bg-background active:opacity-70"
-              style={{ shadowColor: colors.foreground, shadowOpacity: 0.12, shadowRadius: 8, elevation: 4 }}>
+              style={{ ...softShadow, shadowRadius: 8, elevation: 4 }}>
               <X color={colors.foreground} size={20} />
             </Pressable>
           </View>
@@ -76,8 +113,8 @@ export function HomeMenu({ visible, onClose }: { visible: boolean; onClose: () =
           {visible ? (
             <Animated.View
               entering={FadeInDown.duration(220).reduceMotion(ReduceMotion.System)}
-              className="mx-4 mt-3 overflow-hidden rounded-2xl bg-background"
-              style={{ shadowColor: colors.foreground, shadowOpacity: 0.1, shadowRadius: 16, elevation: 6 }}>
+              className="mx-4 mt-4 overflow-hidden rounded-2xl bg-background"
+              style={{ ...softShadow, elevation: 5 }}>
               <Row icon={UserRound} label={t('Menu.account')} onPress={go(() => router.navigate('/profile'))} />
               <Row icon={CalendarDays} label={t('Menu.calendar')} onPress={go(() => router.navigate('/calendar'))} />
               <Row icon={Languages} label={t('Menu.language')} onPress={go(() => setTimeout(chooseLanguage, 350))} last={!hasHelp} />
@@ -87,18 +124,7 @@ export function HomeMenu({ visible, onClose }: { visible: boolean; onClose: () =
             </Animated.View>
           ) : null}
 
-          <View className="flex-1" pointerEvents="none">
-            <Polaroid
-              source={require('../../../assets/images/onboarding/onboarding-1.png')}
-              rotate="-14deg"
-              className="left-6 top-8 h-40 w-56"
-            />
-            <Polaroid
-              source={require('../../../assets/images/onboarding/onboarding-2.png')}
-              rotate="-8deg"
-              className="right-8 top-40 h-60 w-48"
-            />
-          </View>
+          <Stickers />
         </SafeAreaView>
       </View>
     </Modal>
