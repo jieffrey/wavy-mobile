@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { CalendarClock, Menu, SquareArrowOutUpRight, Ticket } from 'lucide-react-native';
+import { CalendarPlus, Menu, SquareArrowOutUpRight, Ticket } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
@@ -29,9 +29,9 @@ import { colors, overlay } from '@/theme/tokens';
 import type { Concert, HomepageResponse } from '@/types/api';
 
 // Beranda (tamu & customer): carousel poster event pilihan dengan latar blur poster aktif, judul event,
-// indikator posisi, dan pil info (hitung mundur kalau event < 7 hari lagi, selain itu "event baru").
+// indikator posisi, "Tap the banner..." dan pil hitung mundur ke jam mulai event yang sedang aktif
+// (berganti tiap banner digeser). Event yang sudah mulai / tanpa tanggal: pil "event baru".
 // Ketuk poster = buka detail event.
-const COUNTDOWN_WINDOW_S = 7 * 24 * 60 * 60;
 const MAX_ITEMS = 10;
 
 const openConcert = (c: Concert) => router.push({ pathname: '/concerts/[id]', params: { id: String(c.id) } });
@@ -72,9 +72,7 @@ function Header({ onMenu, light }: { onMenu: () => void; light: boolean }) {
 /** Pil info di bawah carousel. */
 function InfoPill({ concert }: { concert: Concert }) {
   const left = useCountdown(concert.date);
-  const soon = left !== null && left > 0 && left <= COUNTDOWN_WINDOW_S;
-
-  if (soon) {
+  if (left !== null && left > 0) {
     const { d, h, m } = splitDuration(left);
     return (
       <Pressable
@@ -83,7 +81,7 @@ function InfoPill({ concert }: { concert: Concert }) {
         className="flex-row items-center gap-1.5 rounded-xl bg-background/80 px-3 py-2.5 active:opacity-80">
         <Text className="text-xs text-foreground">{t('HomeStage.startsIn')}</Text>
         <Text className="font-sans-semibold text-xs text-info">{t('HomeStage.countdown', { d, h, m })}</Text>
-        <CalendarClock color={colors.info} size={16} />
+        <CalendarPlus color={colors.info} size={16} />
       </Pressable>
     );
   }
