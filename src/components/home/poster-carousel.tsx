@@ -14,8 +14,8 @@ import { PosterFallback } from '@/components/ui/event-poster';
 import { t } from '@/i18n';
 import type { Concert } from '@/types/api';
 
-// Carousel poster gaya "coverflow": kartu tengah tegak, tetangga kiri/kanan miring (rotateY) dan sedikit
-// mengecil, mengintip di tepi layar. Latar penuh = poster aktif yang di-blur, berganti halus saat digeser.
+// Carousel poster: kartu tengah tegak; tetangga kiri/kanan mengintip di tepi layar, diputar 3D menghadap
+// ke tengah (rotateY) sekaligus dimiringkan (rotateZ) dengan ujung atas condong ke tengah. Latar penuh = poster aktif yang di-blur, berganti halus saat digeser.
 
 export function carouselMetrics(width: number) {
   const card = Math.round(Math.min(width * 0.54, 260));
@@ -69,8 +69,12 @@ function PosterCard({
         { perspective: 900 },
         // tetangga ditarik sedikit ke tengah supaya mengintip di tepi layar
         { translateX: interpolate(x.value, input, [-item * 0.18, 0, item * 0.18], Extrapolation.CLAMP) },
-        { rotateY: `${interpolate(x.value, input, [-48, 0, 48], Extrapolation.CLAMP)}deg` },
-        { scale: interpolate(x.value, input, [0.86, 1, 0.86], Extrapolation.CLAMP) },
+        // menghadap ke tengah: sisi yang dekat kartu tengah tetap tinggi, sisi luar menjauh
+        { rotateY: `${interpolate(x.value, input, [50, 0, -50], Extrapolation.CLAMP)}deg` },
+        // miring di bidang layar, ujung atas condong ke tengah (kanan berlawanan jarum jam, kiri searah);
+        // kartu tengah ikut berputar pelan saat digeser
+        { rotateZ: `${interpolate(x.value, input, [-18, 0, 18], Extrapolation.CLAMP)}deg` },
+        { scale: interpolate(x.value, input, [0.9, 1, 0.9], Extrapolation.CLAMP) },
       ],
     };
   });
