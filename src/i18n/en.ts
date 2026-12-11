@@ -6,7 +6,8 @@ export const en: Messages = {
   Onboarding: {
     skip: 'Skip',
     next: 'Next',
-    start: 'Get started',
+    signUp: 'Sign Up',
+    logIn: 'Log In',
     progress: 'Step {step} of {total}',
     slide1: {
       kicker: 'TRANSFER YOUR TICKETS',
@@ -20,11 +21,9 @@ export const en: Messages = {
       next: 'Continue',
     },
     slide3: {
-      kicker: '03 · get in',
-      title: 'Show the QR,\nwalk right in.',
-      body: 'Official e-tickets live on your phone. One QR, scanned once at the gate.',
-      valid: 'Valid',
-      gate: 'Gate pass',
+      kicker: 'EASY CONCERT ENTRY',
+      title: 'Show Your QR,\nEnjoy the Show!',
+      body: 'Get your ticket ready and scan your QR code to enter the concert.',
     },
   },
   Auth: {

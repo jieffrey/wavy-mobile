@@ -1,30 +1,20 @@
 import { Image, type ImageSource } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
-import { useRef, useState, type ComponentRef, type ComponentType } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from 'react-native';
+import { useRef, type ComponentRef } from 'react';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LoginBackdrop } from '@/components/brand/login-backdrop';
-import { COMPOSITION_HEIGHT, EnterComposition } from '@/components/onboarding/compositions';
 import { Text } from '@/components/ui/text';
 import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { colors } from '@/theme/tokens';
 
 // Onboarding pertama kali buka app. Alur & perilaku mengikuti SWMS: 3 slide geser, segmen progres,
-// "Lewati" di kanan atas (kecuali slide terakhir), tombol besar "Lanjut" → "Mulai" (ke login).
-// Slide 1 & 2 = ilustrasi penuh layar (assets/images/onboarding/onboarding-N.png, cover + tengah, ikut bergeser
+// "Lewati" di kanan atas (kecuali slide terakhir), tombol besar "Lanjut"; slide terakhir: "Sign Up" + "Log In".
+// Tiap slide = ilustrasi penuh layar (assets/images/onboarding/onboarding-N.png, cover + tengah, ikut bergeser
 // bersama slidenya) dengan teks rata tengah di bagian bawah ilustrasi (area gelombang).
-// Slide 3 = latar login web (login-otp.png), sama dengan splash, tidak ikut bergeser, dengan komposisi UI di tengah.
 
 /** Teks slide; fungsi supaya dibaca saat render (ikut bahasa aktif). */
 interface ArtCopy {
@@ -35,21 +25,15 @@ interface ArtCopy {
   body: string;
 }
 
-type Slide = {
+interface Slide {
   key: 'slide1' | 'slide2' | 'slide3';
+  illustration: ImageSource | number;
   copy: () => ArtCopy;
   /** label tombol lanjut khusus slide ini */
   next?: () => string;
-} & (
-  | {
-      illustration: ImageSource | number;
-      Composition?: undefined;
-    }
-  | { illustration?: undefined; Composition: ComponentType<{ active: boolean }> }
-);
+}
 
-// Semua slide berada di atas latar berwarna (ilustrasi atau LoginBackdrop pink), jadi teks, segmen progres,
-// dan tombol memakai satu set warna terang.
+// Semua slide berada di atas ilustrasi berwarna, jadi teks, segmen progres, dan tombol memakai satu set warna terang.
 const SLIDES: Slide[] = [
   {
     key: 'slide1',
@@ -69,7 +53,7 @@ const SLIDES: Slide[] = [
   },
   {
     key: 'slide3',
-    Composition: EnterComposition,
+    illustration: require('../../../assets/images/onboarding/onboarding-3.png'),
     copy: () => ({
       kicker: t('Onboarding.slide3.kicker'),
       title: t('Onboarding.slide3.title'),
@@ -91,25 +75,20 @@ const ON_ART_SHADOW = {
 
 const clamp = (min: number, value: number, max: number) => Math.min(max, Math.max(min, value));
 
+/**
+ * `onStart` = tutup onboarding lalu ke halaman masuk. Sign Up & Log In sama-sama memakainya karena daftar dan
+ * masuk customer adalah satu alur di /login (email → OTP → akun baru isi nama); user yang belum login sudah
+ * berada di /login di balik overlay ini.
+ */
 export function Onboarding({ onSkip, onStart }: { onSkip: () => void; onStart: () => void }) {
-  const { width, height } = useWindowDimensions();
-  // Ukuran mengikuti layar (setara clamp() di web): judul dari lebar, ilustrasi dari tinggi,
-  // supaya HP kecil tidak penuh sesak dan HP besar tetap lega.
-  const titleSize = Math.round(clamp(26, width * 0.08, 32));
-  // judul slide ilustrasi sedikit lebih kecil (dua baris rata tengah) supaya tidak menutupi tokoh
+  const { width } = useWindowDimensions();
+  // Judul mengikuti lebar layar (setara clamp() di web): dua baris rata tengah, tidak menutupi ilustrasi.
   const heroTitleSize = Math.round(clamp(24, width * 0.072, 30));
-  const artScale = clamp(0.72, (height - 360) / 400, 1);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
-  const [index, setIndex] = useState(0);
   const last = SLIDES.length - 1;
-
-  function onScrollEnd(event: NativeSyntheticEvent<NativeScrollEvent>) {
-    setIndex(Math.round(event.nativeEvent.contentOffset.x / width));
-  }
 
   function goTo(next: number) {
     scroller.current?.scrollTo({ x: next * width, animated: true });
-    setIndex(next);
   }
 
   return (
@@ -119,30 +98,21 @@ export function Onboarding({ onSkip, onStart }: { onSkip: () => void; onStart: (
       style={[StyleSheet.absoluteFill, { zIndex: 10 }]}>
       <StatusBar style="light" />
       <LoginBackdrop />
-      <ScrollView
-        ref={scroller}
-        horizontal
-        pagingEnabled
-        bounces={false}
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={onScrollEnd}>
+      <ScrollView ref={scroller} horizontal pagingEnabled bounces={false} showsHorizontalScrollIndicator={false}>
         {SLIDES.map((slide, slideIndex) => {
           const isLast = slideIndex === last;
-          const { Composition, illustration } = slide;
           const art = slide.copy();
           return (
             <View key={slide.key} style={{ width, flex: 1 }}>
-              {illustration ? (
-                // ilustrasi penuh layar: cover + tengah, tokoh & tiket di tengah gambar tetap utuh
-                <Image
-                  source={illustration}
-                  contentFit="cover"
-                  contentPosition="center"
-                  transition={0}
-                  accessible={false}
-                  style={StyleSheet.absoluteFill}
-                />
-              ) : null}
+              {/* ilustrasi penuh layar: cover + tengah, bagian penting di tengah gambar tetap utuh */}
+              <Image
+                source={slide.illustration}
+                contentFit="cover"
+                contentPosition="center"
+                transition={0}
+                accessible={false}
+                style={StyleSheet.absoluteFill}
+              />
               {/* padding di View dalam, bukan di SafeAreaView: SafeAreaView memakai padding untuk inset
                   sehingga px/pb dari className tertimpa (di web inset 0 → konten menempel ke tepi). */}
               <SafeAreaView edges={['top', 'bottom', 'left', 'right']} className="flex-1">
@@ -173,72 +143,61 @@ export function Onboarding({ onSkip, onStart }: { onSkip: () => void; onStart: (
                     )}
                   </View>
 
-                  {Composition ? (
-                    /* Ilustrasi diskalakan utuh (bukan dipotong) mengikuti tinggi layar; tinggi slot ikut mengecil
-                     supaya ruang yang dilepas benar-benar dipakai teks & tombol. */
-                    <View style={{ height: COMPOSITION_HEIGHT * artScale }} className="items-center justify-center">
-                      <View style={{ width: '100%', height: COMPOSITION_HEIGHT, transform: [{ scale: artScale }] }}>
-                        <Composition active={index === slideIndex} />
-                      </View>
-                    </View>
-                  ) : null}
-
-                  {illustration ? (
-                    // teks di bagian bawah ilustrasi (area gelombang), di bawah wajah tokoh & tiket
-                    <View className="mt-auto items-center gap-3 px-2 pb-3">
-                      {art.kicker ? (
-                        <Text variant="label" style={ON_ART_SHADOW} className={cn('text-center text-[11px]', MUTED)}>
-                          {art.kicker}
-                        </Text>
-                      ) : null}
-                      <Text
-                        variant="display"
-                        accessibilityRole="header"
-                        style={[
-                          ON_ART_SHADOW,
-                          { fontSize: heroTitleSize, lineHeight: Math.round(heroTitleSize * 1.2) },
-                        ]}
-                        className={cn('text-center font-display', TEXT)}>
-                        {art.title}
-                        {art.accent ? (
-                          <>
-                            {'\n'}
-                            <Text variant="display" className="font-display text-primary-bright">
-                              {art.accent}
-                            </Text>
-                          </>
-                        ) : null}
-                      </Text>
-                      <Text
-                        style={ON_ART_SHADOW}
-                        className={cn('max-w-[340px] text-center text-[15px] leading-6', MUTED)}>
-                        {art.body}
-                      </Text>
-                    </View>
-                  ) : (
-                    <View className="gap-1.5">
-                      <Text variant="label" className={cn('text-[11px]', MUTED)}>
+                  {/* teks di bagian bawah ilustrasi (area gelombang), di bawah tokoh, tiket & gerbang QR */}
+                  <View className="mt-auto items-center gap-3 px-2 pb-3">
+                    {art.kicker ? (
+                      <Text variant="label" style={ON_ART_SHADOW} className={cn('text-center text-[11px]', MUTED)}>
                         {art.kicker}
                       </Text>
-                      <Text
-                        variant="display"
-                        accessibilityRole="header"
-                        style={{ fontSize: titleSize, lineHeight: Math.round(titleSize * 1.15) }}
-                        className={cn('tracking-tighter', TEXT)}>
-                        {art.title}
-                      </Text>
-                      <Text className={cn('text-sm leading-5', MUTED)}>{art.body}</Text>
-                    </View>
-                  )}
-
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => (isLast ? onStart() : goTo(slideIndex + 1))}
-                    className="min-h-[52px] items-center justify-center rounded-xl bg-primary-foreground active:opacity-80">
-                    <Text className="font-sans-bold text-base text-info">
-                      {isLast ? t('Onboarding.start') : (slide.next?.() ?? t('Onboarding.next'))}
+                    ) : null}
+                    <Text
+                      variant="display"
+                      accessibilityRole="header"
+                      style={[ON_ART_SHADOW, { fontSize: heroTitleSize, lineHeight: Math.round(heroTitleSize * 1.2) }]}
+                      className={cn('text-center font-display', TEXT)}>
+                      {art.title}
+                      {art.accent ? (
+                        <>
+                          {'\n'}
+                          <Text variant="display" className="font-display text-primary-bright">
+                            {art.accent}
+                          </Text>
+                        </>
+                      ) : null}
                     </Text>
-                  </Pressable>
+                    <Text
+                      style={ON_ART_SHADOW}
+                      className={cn('max-w-[340px] text-center text-[15px] leading-6', MUTED)}>
+                      {art.body}
+                    </Text>
+                  </View>
+
+                  {isLast ? (
+                    // slide terakhir: dua tombol sama lebar; keduanya ke /login (daftar & masuk satu alur, lihat atas)
+                    <View className="flex-row gap-3">
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={onStart}
+                        className="min-h-[52px] flex-1 items-center justify-center rounded-xl border-2 border-info bg-primary-foreground active:opacity-80">
+                        <Text className="font-sans-bold text-base text-info">{t('Onboarding.signUp')}</Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={onStart}
+                        className="min-h-[52px] flex-1 items-center justify-center rounded-xl border-2 border-info bg-info active:opacity-80">
+                        <Text className="font-sans-bold text-base text-info-foreground">{t('Onboarding.logIn')}</Text>
+                      </Pressable>
+                    </View>
+                  ) : (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => goTo(slideIndex + 1)}
+                      className="min-h-[52px] items-center justify-center rounded-xl bg-primary-foreground active:opacity-80">
+                      <Text className="font-sans-bold text-base text-info">
+                        {slide.next?.() ?? t('Onboarding.next')}
+                      </Text>
+                    </Pressable>
+                  )}
                 </View>
               </SafeAreaView>
             </View>
