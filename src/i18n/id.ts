@@ -2,7 +2,7 @@
 export const id = {
   Onboarding: {
     skip: 'Lewati',
-    next: 'Lanjut',
+    next: 'Continue',
     signUp: 'Sign Up',
     logIn: 'Log In',
     progress: 'Langkah {step} dari {total}',

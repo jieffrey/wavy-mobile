@@ -11,8 +11,8 @@ import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { colors } from '@/theme/tokens';
 
-// Onboarding pertama kali buka app. Alur & perilaku mengikuti SWMS: 3 slide geser, segmen progres,
-// "Lewati" di kanan atas (kecuali slide terakhir), tombol besar "Lanjut"; slide terakhir: "Sign Up" + "Log In".
+// Onboarding pertama kali buka app. Alur & perilaku mengikuti SWMS: 3 slide (pindah hanya lewat tombol, tidak bisa digeser), segmen progres,
+// "Lewati" di kanan atas (kecuali slide terakhir), tombol besar "Continue"; slide terakhir: "Sign Up" + "Log In".
 // Tiap slide = ilustrasi penuh layar (assets/images/onboarding/onboarding-N.png, cover + tengah, ikut bergeser
 // bersama slidenya) dengan teks rata tengah di bagian bawah ilustrasi (area gelombang).
 
@@ -98,7 +98,14 @@ export function Onboarding({ onSkip, onStart }: { onSkip: () => void; onStart: (
       style={[StyleSheet.absoluteFill, { zIndex: 10 }]}>
       <StatusBar style="light" />
       <LoginBackdrop />
-      <ScrollView ref={scroller} horizontal pagingEnabled bounces={false} showsHorizontalScrollIndicator={false}>
+      {/* tidak bisa digeser manual: pindah slide hanya lewat tombol Continue */}
+      <ScrollView
+        ref={scroller}
+        horizontal
+        pagingEnabled
+        scrollEnabled={false}
+        bounces={false}
+        showsHorizontalScrollIndicator={false}>
         {SLIDES.map((slide, slideIndex) => {
           const isLast = slideIndex === last;
           const art = slide.copy();
