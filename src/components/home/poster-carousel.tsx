@@ -79,10 +79,13 @@ function PosterCard({
     };
   });
   const uri = posterOf(concert);
+  // Frame seperti video referensi (diukur di frame 384 px): pita putih tembus pandang ±6, garis putih tipis
+  // di tepi luar, sudut luar ±16 dan sudut gambar ±11. Gambar memenuhi kotak (cover).
+  const k = card / 205;
+  const frame = Math.max(4, Math.round(6 * k));
+  const outerRadius = Math.round(16 * k);
+  const innerRadius = Math.round(11 * k);
 
-  // Kartu selalu PORTRAIT (card x height). Gambar event dari backend umumnya lebar (±2,1:1), jadi gambar
-  // ditampilkan utuh (contain) di tengah kartu tanpa dipotong/ditarik, dan sisa ruang kartu diisi versi
-  // blur dari gambar yang sama. Poster yang memang tegak otomatis memenuhi kartu.
   return (
     <View style={{ width: item, height, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.View
@@ -90,12 +93,12 @@ function PosterCard({
           {
             width: card,
             height,
-            borderRadius: 18,
+            borderRadius: outerRadius,
             shadowColor: '#000',
-            shadowOpacity: 0.18,
-            shadowRadius: 18,
-            shadowOffset: { width: 0, height: 10 },
-            elevation: 10,
+            shadowOpacity: 0.14,
+            shadowRadius: 12,
+            shadowOffset: { width: 0, height: 6 },
+            elevation: 8,
           },
           style,
         ]}>
@@ -103,25 +106,21 @@ function PosterCard({
           onPress={onPress}
           accessibilityRole="button"
           accessibilityLabel={concert.title}
-          className="flex-1 overflow-hidden rounded-[18px] border-[4px] border-background/90 bg-foreground active:opacity-90">
-          {uri ? (
-            <View className="flex-1 overflow-hidden rounded-[14px]">
-              <Image
-                source={{ uri }}
-                contentFit="cover"
-                blurRadius={24}
-                transition={0}
-                style={StyleSheet.absoluteFill}
-                accessible={false}
-              />
-              <View style={[StyleSheet.absoluteFill, { backgroundColor: `${colors.stage}40` }]} />
-              <Image source={{ uri }} contentFit="contain" transition={150} style={{ flex: 1 }} accessible={false} />
-            </View>
-          ) : (
-            <View className="flex-1 overflow-hidden rounded-[14px]">
+          className="flex-1 active:opacity-90"
+          style={{
+            borderRadius: outerRadius,
+            padding: frame - 1,
+            borderWidth: 1,
+            borderColor: colors.background,
+            backgroundColor: `${colors.background}B3`,
+          }}>
+          <View className="flex-1 overflow-hidden bg-muted" style={{ borderRadius: innerRadius }}>
+            {uri ? (
+              <Image source={{ uri }} contentFit="cover" transition={150} style={{ flex: 1 }} accessible={false} />
+            ) : (
               <PosterFallback title={concert.title} size="lg" />
-            </View>
-          )}
+            )}
+          </View>
         </Pressable>
       </Animated.View>
     </View>
