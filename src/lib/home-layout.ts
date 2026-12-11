@@ -1,18 +1,21 @@
 // Ukuran tampilan Beranda dihitung dari ukuran layar (murni, tanpa React Native, supaya bisa dites
 // untuk beberapa lebar/tinggi HP). Semua angka dalam dp.
+//
+// Komposisi: kartu poster PORTRAIT ±3:4 (210 x 285 di layar 390), judul 25-28 bold tepat di bawahnya,
+// indikator, lalu area info (petunjuk + pil hitung mundur 80% lebar x 60).
 
 const clamp = (min: number, value: number, max: number) => Math.min(max, Math.max(min, value));
 
-/** Rasio kotak poster (tinggi / lebar). Poster dipas ke dalam kotak ini tanpa dipotong. */
-export const POSTER_BOX_RATIO = 1.42;
+/** Rasio kartu poster (tinggi / lebar): 285 / 210. */
+export const POSTER_BOX_RATIO = 285 / 210;
 
-/** Tinggi semua elemen selain poster (header, safe area, judul 2 baris, indikator, petunjuk, pil, jarak). */
-const NON_POSTER_HEIGHT = 485;
+/** Tinggi minimum semua elemen selain poster (header, safe area, judul 2 baris, indikator, area info, jarak). */
+const NON_POSTER_HEIGHT = 470;
 
 export interface HomeLayout {
-  /** lebar kotak poster tengah (55% layar, maks 400, mengecil di HP pendek) */
+  /** lebar kartu poster tengah (±54% layar; mengecil hanya di HP yang sangat pendek) */
   card: number;
-  /** tinggi kotak poster */
+  /** tinggi kartu poster */
   posterHeight: number;
   /** jarak antar pusat kartu carousel */
   item: number;
@@ -26,21 +29,21 @@ export interface HomeLayout {
 }
 
 export function homeLayout(width: number, height: number): HomeLayout {
-  const byWidth = Math.min(width * 0.55, 400);
+  const byWidth = Math.min(width * 0.54, 400);
   const byHeight = Math.max(170, (height - NON_POSTER_HEIGHT) / POSTER_BOX_RATIO);
   const card = Math.round(Math.min(byWidth, byHeight));
-  const titleSize = Math.round(clamp(26, width * 0.08, 34));
+  const titleSize = Math.round(clamp(25, width * 0.067, 28));
   return {
     card,
     posterHeight: Math.round(card * POSTER_BOX_RATIO),
     // celah antara kartu tengah dan titik terdekat kartu tetangga (yang diputar & dimiringkan)
     item: Math.round(card + width * 0.1),
     titleSize,
-    titleLineHeight: Math.round(titleSize * 1.35),
-    hintSize: Math.round(clamp(16, width * 0.045, 19)),
-    pillWidth: Math.round(width * 0.86),
-    pillHeight: 66,
-    pillLabelSize: Math.round(clamp(15, width * 0.043, 18)),
-    pillValueSize: Math.round(clamp(17, width * 0.048, 20)),
+    titleLineHeight: Math.round(titleSize * 1.3),
+    hintSize: Math.round(clamp(16, width * 0.043, 18)),
+    pillWidth: Math.round(width * 0.8),
+    pillHeight: 60,
+    pillLabelSize: 15,
+    pillValueSize: Math.round(clamp(16, width * 0.041, 18)),
   };
 }

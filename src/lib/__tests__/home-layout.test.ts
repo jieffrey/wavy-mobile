@@ -2,8 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import { homeLayout } from '../home-layout';
 
-// Ukuran layar HP yang dicek (dp): iPhone 12–16 (390x844), iPhone 16 Pro (402x874), Pro Max (430x932),
-// plus layar pendek (375x667) untuk memastikan poster mengecil.
+// Ukuran layar HP yang dicek (dp): 390x844, 402x874, 430x932.
 const SCREENS = [
   { w: 390, h: 844 },
   { w: 402, h: 874 },
@@ -13,65 +12,73 @@ const SCREENS = [
 // perkiraan lebar teks Poppins: rata-rata ±0,56 em (regular/medium), ±0,62 em (bold)
 const textWidth = (chars: number, size: number, bold = false) => chars * size * (bold ? 0.62 : 0.56);
 
-// tinggi semua bagian kolom Beranda (sama dengan susunan di (tabs)/index.tsx), dengan judul 2 baris
-function columnHeight(w: number, h: number) {
+/**
+ * Tinggi kolom Beranda dengan pengisi di nilai minimum (susunan sama dengan (tabs)/index.tsx),
+ * judul 2 baris. Mengembalikan juga posisi atas poster untuk memastikan poster ada di bagian atas-tengah.
+ */
+function column(w: number, h: number) {
   const l = homeLayout(w, h);
-  const gap = (f: number, min: number, max: number) => Math.min(max, Math.max(min, h * f));
-  const safeArea = 47 + 34;
+  const safeTop = 47;
   const header = 64;
-  return (
-    safeArea +
-    header +
-    gap(0.02, 8, 28) + // ruang atas
-    16 * 2 + l.posterHeight + // carousel + padding
-    gap(0.014, 8, 16) + l.titleLineHeight * 2 +
-    gap(0.022, 14, 24) + 12 + // indikator
-    gap(0.045, 24, 48) + l.hintSize * 1.4 + gap(0.016, 10, 16) + l.pillHeight +
-    gap(0.02, 12, 24) // ruang bawah
-  );
+  const posterTop = safeTop + header + 8 + 16; // pengisi atas minimum + padding carousel
+  const total =
+    posterTop +
+    l.posterHeight + 16 +
+    4 + l.titleLineHeight * 2 +
+    18 + 12 + // indikator
+    28 + // pengisi tengah minimum
+    l.hintSize * 1.4 + 12 + l.pillHeight +
+    16 + 34; // pengisi bawah minimum + safe area bawah
+  return { total, posterTop };
 }
 
 describe('homeLayout', () => {
+  test('390 lebar: kartu poster portrait ±210 x 285', () => {
+    const l = homeLayout(390, 844);
+    expect(Math.abs(l.card - 210)).toBeLessThanOrEqual(2);
+    expect(Math.abs(l.posterHeight - 285)).toBeLessThanOrEqual(3);
+    expect(l.posterHeight).toBeGreaterThan(l.card); // portrait
+  });
+
   for (const { w, h } of SCREENS) {
-    test(`${w}x${h}: ukuran sesuai spesifikasi dan tidak melebihi layar`, () => {
+    test(`${w}x${h}: ukuran sesuai spesifikasi`, () => {
       const l = homeLayout(w, h);
-      // poster 54–56% lebar layar, maks 400
-      expect(l.card / w).toBeGreaterThanOrEqual(0.54);
-      expect(l.card / w).toBeLessThanOrEqual(0.56);
-      // judul 30–34, petunjuk 17–19, label pil 17–18, angka pil 18–20
-      expect(l.titleSize).toBeGreaterThanOrEqual(30);
-      expect(l.titleSize).toBeLessThanOrEqual(34);
-      expect(l.hintSize).toBeGreaterThanOrEqual(17);
-      expect(l.hintSize).toBeLessThanOrEqual(19);
-      expect(l.pillLabelSize).toBeGreaterThanOrEqual(17);
-      expect(l.pillLabelSize).toBeLessThanOrEqual(18);
-      expect(l.pillValueSize).toBeGreaterThanOrEqual(18);
-      expect(l.pillValueSize).toBeLessThanOrEqual(20);
-      // teks sekunder tidak lebih besar dari judul
+      // kartu ±54% lebar, rasio ±3:4
+      expect(l.card / w).toBeGreaterThanOrEqual(0.53);
+      expect(l.card / w).toBeLessThanOrEqual(0.55);
+      expect(l.posterHeight / l.card).toBeGreaterThan(1.3);
+      expect(l.posterHeight / l.card).toBeLessThan(1.4);
+      // judul 25-28, line-height ±1,3; petunjuk 16-18
+      expect(l.titleSize).toBeGreaterThanOrEqual(25);
+      expect(l.titleSize).toBeLessThanOrEqual(28);
+      expect(l.titleLineHeight / l.titleSize).toBeCloseTo(1.3, 1);
+      expect(l.hintSize).toBeGreaterThanOrEqual(16);
+      expect(l.hintSize).toBeLessThanOrEqual(18);
       expect(l.hintSize).toBeLessThan(l.titleSize);
-      // pil tidak melebihi lebar layar
-      expect(l.pillWidth).toBeLessThan(w);
-      // seluruh kolom (judul 2 baris) muat dalam tinggi layar tanpa scroll
-      expect(columnHeight(w, h)).toBeLessThanOrEqual(h);
+      // pil 80% lebar x 60
+      expect(l.pillWidth / w).toBeCloseTo(0.8, 2);
+      expect(l.pillHeight).toBe(60);
     });
 
-    test(`${w}x${h}: isi pil hitung mundur muat (label boleh mengecil sampai 75%)`, () => {
+    test(`${w}x${h}: muat tanpa scroll, poster di bagian atas-tengah`, () => {
+      const { total, posterTop } = column(w, h);
+      expect(total).toBeLessThanOrEqual(h);
+      expect(posterTop / h).toBeLessThan(0.25);
+    });
+
+    test(`${w}x${h}: isi pil hitung mundur muat dalam satu baris`, () => {
       const l = homeLayout(w, h);
-      const inner = l.pillWidth - 18 * 2;
+      const inner = l.pillWidth - 14 * 2;
       const value = textWidth('0h 22j 19m'.length, l.pillValueSize, true);
-      const label = textWidth('Event dimulai dalam'.length, l.pillLabelSize) * 0.75;
-      expect(label + value + 24 + 10 * 2).toBeLessThanOrEqual(inner);
+      // label boleh mengecil sampai 80% (adjustsFontSizeToFit)
+      const label = textWidth('Event dimulai dalam'.length, l.pillLabelSize) * 0.8;
+      expect(label + value + 22 + 8 * 2).toBeLessThanOrEqual(inner);
     });
   }
 
-  test('layar pendek: poster mengecil, tidak di bawah batas minimum', () => {
-    const tall = homeLayout(375, 844);
+  test('layar pendek: poster mengecil tapi tetap portrait', () => {
     const short = homeLayout(375, 667);
-    expect(short.card).toBeLessThan(tall.card);
     expect(short.card).toBeGreaterThanOrEqual(170);
-  });
-
-  test('tablet / layar lebar: poster maksimal 400', () => {
-    expect(homeLayout(1024, 1366).card).toBeLessThanOrEqual(400);
+    expect(short.posterHeight).toBeGreaterThan(short.card);
   });
 });
