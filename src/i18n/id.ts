@@ -364,7 +364,7 @@ export const id = {
     myTickets: 'Tiket saya',
     tapHint: 'Ketuk banner untuk lihat info event',
     startsIn: 'Event dimulai dalam',
-    countdown: '{d}h {h}j {m}m',
+    countdown: '{d}h : {h}j : {m}m',
     newEvent: 'Ada event baru!',
     viewInfo: 'Lihat Info Tiket',
     position: 'Event {index} dari {total}',

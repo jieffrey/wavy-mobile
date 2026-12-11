@@ -40,18 +40,18 @@ const openConcert = (c: Concert) => router.push({ pathname: '/concerts/[id]', pa
 function Header({ onMenu }: { onMenu: () => void }) {
   const tint = colors.foreground;
   return (
-    <View className="h-16 flex-row items-center justify-between px-5">
+    <View className="h-14 flex-row items-center justify-between px-3">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('HomeStage.menu')}
         onPress={onMenu}
-        hitSlop={10}
-        className="h-11 w-11 items-start justify-center active:opacity-60">
-        <MenuIcon color={tint} size={30} />
+        hitSlop={8}
+        className="h-11 w-11 items-center justify-center rounded-full active:opacity-60">
+        <MenuIcon color={tint} size={26} />
       </Pressable>
-      <View className="flex-row items-center gap-2" accessible accessibilityRole="header" accessibilityLabel="Wavy">
-        <WavyLogo size={42} color={colors['primary-glow']} />
-        <Text variant="display" className="text-[38px] leading-[46px] tracking-tight text-foreground">
+      <View className="flex-row items-center gap-1.5" accessible accessibilityRole="header" accessibilityLabel="Wavy">
+        <WavyLogo size={30} color={colors['primary-glow']} />
+        <Text variant="display" className="text-[22px] leading-7 tracking-tight text-foreground">
           Wavy
         </Text>
       </View>
@@ -59,51 +59,36 @@ function Header({ onMenu }: { onMenu: () => void }) {
         accessibilityRole="button"
         accessibilityLabel={t('HomeStage.myTickets')}
         onPress={() => router.navigate('/tickets')}
-        hitSlop={10}
-        className="h-11 w-11 items-end justify-center active:opacity-60">
-        <Ticket color={tint} size={32} strokeWidth={1.7} />
+        hitSlop={8}
+        className="h-11 w-11 items-center justify-center rounded-full active:opacity-60">
+        <Ticket color={tint} size={22} strokeWidth={1.8} />
       </Pressable>
     </View>
   );
 }
 
-/**
- * Pil info di bawah carousel: hitung mundur ke jam mulai event aktif, atau "event baru" kalau sudah mulai.
- * Label boleh mengecil sedikit di layar sempit supaya angka & ikon tidak terdorong keluar pil.
- */
+/** Pil info di bawah carousel: hitung mundur ke jam mulai event aktif, atau "event baru" kalau sudah mulai. */
 function InfoPill({ concert, layout }: { concert: Concert; layout: HomeLayout }) {
   const left = useCountdown(concert.date);
   const counting = left !== null && left > 0;
   const { d, h, m } = splitDuration(left ?? 0);
+  const text = { fontSize: layout.pillTextSize, lineHeight: Math.round(layout.pillTextSize * 1.4) };
   return (
     <Pressable
       accessibilityRole={counting ? 'button' : 'link'}
       onPress={() => openConcert(concert)}
-      className="max-w-full flex-row items-center justify-center gap-2 rounded-2xl bg-background/85 px-3.5 active:opacity-80"
-      style={{
-        width: layout.pillWidth,
-        height: layout.pillHeight,
-        shadowColor: colors.foreground,
-        shadowOpacity: 0.08,
-        shadowRadius: 14,
-        shadowOffset: { width: 0, height: 4 },
-        elevation: 3,
-      }}>
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.8}
-        className="shrink font-sans-medium text-foreground"
-        style={{ fontSize: layout.pillLabelSize }}>
+      className="max-w-full flex-row items-center justify-center gap-1.5 rounded-[10px] bg-background/75 px-3 active:opacity-80"
+      style={{ height: layout.pillHeight }}>
+      <Text numberOfLines={1} className="shrink text-foreground" style={text}>
         {counting ? t('HomeStage.startsIn') : t('HomeStage.newEvent')}
       </Text>
-      <Text numberOfLines={1} className="font-display text-primary" style={{ fontSize: layout.pillValueSize }}>
+      <Text numberOfLines={1} className="font-sans-semibold text-info" style={text}>
         {counting ? t('HomeStage.countdown', { d, h, m }) : t('HomeStage.viewInfo')}
       </Text>
       {counting ? (
-        <CalendarPlus color={colors.primary} size={22} />
+        <CalendarPlus color={colors.info} size={layout.pillIconSize} />
       ) : (
-        <SquareArrowOutUpRight color={colors.primary} size={20} />
+        <SquareArrowOutUpRight color={colors.info} size={layout.pillIconSize - 1} />
       )}
     </Pressable>
   );
@@ -164,12 +149,11 @@ export default function HomeScreen() {
       {showStage ? (
         <>
           <CarouselBackdrop data={data} x={x} item={layout.item} />
-          {/* warna poster aktif hanya samar; di atasnya gradasi abu-abu muda (atas) → pink lembut (tengah)
-              → abu-abu muda (bawah), menutup seluruh layar tanpa perpindahan warna yang tajam */}
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: `${colors.background}D1` }]} pointerEvents="none" />
+          {/* seperti referensi: poster aktif di-blur lalu diputihkan jadi abu-abu terang, makin terang ke bawah */}
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: `${colors.background}73` }]} pointerEvents="none" />
           <LinearGradient
-            colors={[`${colors.muted}E6`, `${colors.primary}1A`, `${colors.muted}E6`]}
-            locations={[0, 0.5, 1]}
+            colors={[`${colors.background}00`, `${colors.background}CC`]}
+            locations={[0.45, 1]}
             style={StyleSheet.absoluteFill}
             pointerEvents="none"
           />
@@ -186,41 +170,34 @@ export default function HomeScreen() {
         ) : data.length === 0 || !active ? (
           <EmptyState title={t('HomeStage.empty')} description={t('HomeStage.emptyBody')} />
         ) : (
-          // Urutan: header → jarak terkontrol → kartu poster (atas-tengah) → judul → indikator → area info
-          // (petunjuk + pil). Kolom mulai dari atas; sisa tinggi layar dibagi ke tiga pengisi dengan batas,
-          // jadi poster tidak turun ke tengah layar dan area info tidak terlepas jauh dari carousel.
-          <ScrollView
-            bounces={false}
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ flexGrow: 1 }}>
-            <View style={{ flexGrow: 1, minHeight: 8, maxHeight: 36 }} />
-            <PosterCarousel data={data} x={x} onIndexChange={setIndex} onOpen={openConcert} />
+          // Susunan & jarak dari video referensi (lib/home-layout.ts): poster → judul (2 baris dicadangkan
+          // supaya posisi bawah tidak melompat) → indikator → petunjuk → pil. Di HP sangat pendek bisa di-scroll.
+          <ScrollView bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 12 }}>
+            <View style={{ marginTop: layout.gapTop }}>
+              <PosterCarousel data={data} x={x} onIndexChange={setIndex} onOpen={openConcert} />
+            </View>
             <Animated.View
               key={active.id}
               entering={FadeIn.duration(200).reduceMotion(ReduceMotion.System)}
               className="self-center"
-              style={{ width: '90%', marginTop: 4 }}>
+              style={{ width: '88%', marginTop: layout.gapTitle, minHeight: layout.titleLineHeight * 2 }}>
               <Text
                 variant="display"
-                numberOfLines={3}
-                className="text-center font-display tracking-normal text-foreground"
+                numberOfLines={2}
+                className="text-center font-display-semibold tracking-normal text-foreground"
                 style={{ fontSize: layout.titleSize, lineHeight: layout.titleLineHeight }}>
                 {active.title}
               </Text>
             </Animated.View>
-            <View style={{ marginTop: 18 }}>
-              <CarouselDots count={data.length} index={index} />
+            <View style={{ marginTop: layout.gapDots }}>
+              <CarouselDots count={data.length} index={index} layout={layout} />
             </View>
-            <View style={{ flexGrow: 1, minHeight: 28, maxHeight: 64 }} />
-            <View className="items-center gap-3 px-4">
-              <Text
-                className="text-center font-sans-medium text-foreground/75"
-                style={{ fontSize: layout.hintSize, lineHeight: Math.round(layout.hintSize * 1.4) }}>
+            <View className="items-center px-4" style={{ marginTop: layout.gapHint, gap: layout.gapPill }}>
+              <Text className="text-center text-muted-foreground" style={{ fontSize: layout.hintSize, lineHeight: Math.round(layout.hintSize * 1.4) }}>
                 {t('HomeStage.tapHint')}
               </Text>
               <InfoPill key={active.id} concert={active} layout={layout} />
             </View>
-            <View style={{ flexGrow: 1, minHeight: 16 }} />
           </ScrollView>
         )}
       </SafeAreaView>

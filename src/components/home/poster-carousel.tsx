@@ -11,7 +11,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { PosterFallback } from '@/components/ui/event-poster';
-import { homeLayout } from '@/lib/home-layout';
+import { homeLayout, type HomeLayout } from '@/lib/home-layout';
 import { colors } from '@/theme/tokens';
 import { t } from '@/i18n';
 import type { Concert } from '@/types/api';
@@ -90,7 +90,7 @@ function PosterCard({
           {
             width: card,
             height,
-            borderRadius: 24,
+            borderRadius: 18,
             shadowColor: '#000',
             shadowOpacity: 0.18,
             shadowRadius: 18,
@@ -103,9 +103,9 @@ function PosterCard({
           onPress={onPress}
           accessibilityRole="button"
           accessibilityLabel={concert.title}
-          className="flex-1 overflow-hidden rounded-[24px] border-[4px] border-background bg-foreground active:opacity-90">
+          className="flex-1 overflow-hidden rounded-[18px] border-[4px] border-background/90 bg-foreground active:opacity-90">
           {uri ? (
-            <View className="flex-1 overflow-hidden rounded-[20px]">
+            <View className="flex-1 overflow-hidden rounded-[14px]">
               <Image
                 source={{ uri }}
                 contentFit="cover"
@@ -118,7 +118,7 @@ function PosterCard({
               <Image source={{ uri }} contentFit="contain" transition={150} style={{ flex: 1 }} accessible={false} />
             </View>
           ) : (
-            <View className="flex-1 overflow-hidden rounded-[20px]">
+            <View className="flex-1 overflow-hidden rounded-[14px]">
               <PosterFallback title={concert.title} size="lg" />
             </View>
           )}
@@ -177,23 +177,21 @@ export function PosterCarousel({
   );
 }
 
-/**
- * Indikator posisi: satu titik per event (carousel maksimal 10 event). Warna solid dari token, bukan
- * opacity kelas, supaya titik nonaktif tetap terlihat di atas latar terang.
- */
-export function CarouselDots({ count, index }: { count: number; index: number }) {
+/** Indikator posisi: satu titik per event; warna solid dari token supaya titik nonaktif tetap terlihat. */
+export function CarouselDots({ count, index, layout }: { count: number; index: number; layout: HomeLayout }) {
   return (
     <View
-      className="h-3 flex-row items-center justify-center gap-2"
+      className="flex-row items-center justify-center"
+      style={{ height: layout.dotActive + 4, gap: layout.dotGap }}
       accessible
       accessibilityLabel={t('HomeStage.position', { index: index + 1, total: count })}>
       {Array.from({ length: count }, (_, i) => {
         const active = i === index;
-        const dot = active ? 11 : 8;
+        const dot = active ? layout.dotActive : layout.dotInactive;
         return (
           <View
             key={i}
-            style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: active ? colors.foreground : `${colors.foreground}40` }}
+            style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: active ? `${colors.foreground}CC` : `${colors.foreground}40` }}
           />
         );
       })}
