@@ -73,6 +73,11 @@ function RootNavigator() {
   const { ready: localeReady, locale, returnTo, clearReturnTo } = useLocale();
   const [splashDone, setSplashDone] = useState(false);
   const finishSplash = useCallback(() => setSplashDone(true), []);
+  const { finish: finishOnboarding } = onboarding;
+  const startAuth = useCallback(() => {
+    finishOnboarding();
+    router.push('/login');
+  }, [finishOnboarding]);
 
   // Navigator di-mount ulang (key = locale) setelah bahasa diganti; buka lagi layar asal (Profil).
   useEffect(() => {
@@ -91,12 +96,13 @@ function RootNavigator() {
   // Mode petugas gate (PLAN-v3 §6): sesi staff terpisah; selama aktif, layar pelanggan tidak bisa dibuka.
   const staffSignedIn = staffSession.status === 'signed-in';
 
-  // App khusus customer yang sudah login. Belum login / sesi habis (401) → /login.
-  // Onboarding "Mulai" cukup menutup overlay: user yang belum login sudah berada di /login.
+  // App customer terbuka juga untuk tamu (belum login): Beranda, Kalender, detail konser. Layar yang butuh
+  // akun dijaga di (app)/_layout. Onboarding "Skip" cukup menutup overlay (tamu langsung di Beranda);
+  // "Sign Up" / "Log In" menutup overlay lalu membuka /login.
   return (
     <>
       <Stack key={locale} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-        <Stack.Protected guard={signedIn && !staffSignedIn} redirectTo={staffSignedIn ? STAFF_HOME : '/login'}>
+        <Stack.Protected guard={!staffSignedIn} redirectTo={STAFF_HOME}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn && !staffSignedIn} redirectTo={staffSignedIn ? STAFF_HOME : '/'}>
@@ -108,7 +114,7 @@ function RootNavigator() {
         {/* terbuka juga saat sesi staff aktif: login ulang ketika token kedaluwarsa */}
         <Stack.Screen name="staff-login" options={{ presentation: staffSignedIn ? 'modal' : 'card' }} />
       </Stack>
-      {splashDone && onboarding.visible && !staffSignedIn ? <Onboarding onSkip={onboarding.finish} onStart={onboarding.finish} /> : null}
+      {splashDone && onboarding.visible && !staffSignedIn ? <Onboarding onSkip={onboarding.finish} onStart={startAuth} /> : null}
       {!splashDone ? <AnimatedSplash onDone={finishSplash} /> : null}
     </>
   );

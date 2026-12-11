@@ -1,134 +1,199 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { Bell, Search } from 'lucide-react-native';
-import { FlatList, Pressable, RefreshControl, ScrollView, useWindowDimensions, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { CalendarPlus, SquareArrowOutUpRight, Ticket } from 'lucide-react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  FadeIn,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ConcertCard, FeaturedConcertCard } from '@/components/concerts/concert-card';
-import { Screen } from '@/components/ui/screen';
-import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
+import { WavyLogo } from '@/components/brand/wavy-logo';
+import { HomeMenu } from '@/components/home/home-menu';
+import { CarouselBackdrop, CarouselDots, carouselMetrics, PosterCarousel } from '@/components/home/poster-carousel';
+import { MenuIcon } from '@/components/ui/menu-icon';
+import { EmptyState, ErrorState } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { useApiResource } from '@/hooks/use-api-resource';
-import { useNotifications } from '@/hooks/use-notifications';
+import { useCountdown } from '@/hooks/use-countdown';
 import { t } from '@/i18n';
 import { apiGet } from '@/lib/api';
-import { useSession } from '@/store/session';
-import { colors } from '@/theme/tokens';
+import { splitDuration, upcomingEvents } from '@/lib/event-dates';
+import { colors, overlay } from '@/theme/tokens';
 import type { Concert, HomepageResponse } from '@/types/api';
 
-const LATEST_COUNT = 6;
+// Beranda (tamu & customer): carousel poster event pilihan dengan latar blur poster aktif, judul event,
+// indikator posisi, "Tap the banner..." dan pil hitung mundur ke jam mulai event yang sedang aktif
+// (berganti tiap banner digeser). Event yang sudah mulai / tanpa tanggal: pil "event baru".
+// Ketuk poster = buka detail event. Tanpa tab bar (seperti referensi): navigasi lewat menu ☰ & ikon tiket.
+const MAX_ITEMS = 10;
 
-function SectionTitle({ title, onSeeAll }: { title: string; onSeeAll?: () => void }) {
+const openConcert = (c: Concert) => router.push({ pathname: '/concerts/[id]', params: { id: String(c.id) } });
+
+function Header({ onMenu }: { onMenu: () => void }) {
+  const tint = colors.foreground;
   return (
-    <View className="flex-row items-center justify-between px-4 pb-3">
-      <Text variant="display" className="text-xl" accessibilityRole="header">
-        {title}
-      </Text>
-      {onSeeAll ? (
-        <Pressable onPress={onSeeAll} hitSlop={8} accessibilityRole="link">
-          <Text className="font-sans-semibold text-primary">{t('Common.seeAll')}</Text>
-        </Pressable>
-      ) : null}
+    <View className="h-14 flex-row items-center justify-between px-3">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('HomeStage.menu')}
+        onPress={onMenu}
+        hitSlop={8}
+        className="h-11 w-11 items-center justify-center rounded-full active:opacity-60">
+        <MenuIcon color={tint} size={26} />
+      </Pressable>
+      <View className="flex-row items-center gap-1.5" accessible accessibilityRole="header" accessibilityLabel="Wavy">
+        <WavyLogo size={30} color={colors['primary-glow']} />
+        <Text variant="display" className="text-[22px] leading-7 tracking-tight text-foreground">
+          Wavy
+        </Text>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('HomeStage.myTickets')}
+        onPress={() => router.navigate('/tickets')}
+        hitSlop={8}
+        className="h-11 w-11 items-center justify-center rounded-full active:opacity-60">
+        <Ticket color={tint} size={22} strokeWidth={1.8} />
+      </Pressable>
     </View>
   );
 }
 
-export default function HomeScreen() {
-  const { customer } = useSession();
+/** Pil info di bawah carousel. */
+function InfoPill({ concert }: { concert: Concert }) {
+  const left = useCountdown(concert.date);
+  if (left !== null && left > 0) {
+    const { d, h, m } = splitDuration(left);
+    return (
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => openConcert(concert)}
+        className="max-w-full flex-row items-center gap-1.5 rounded-[10px] bg-background/75 px-3.5 py-2.5 active:opacity-80">
+        <Text className="text-[13px] text-foreground">{t('HomeStage.startsIn')}</Text>
+        <Text className="font-sans-semibold text-[13px] text-info">{t('HomeStage.countdown', { d, h, m })}</Text>
+        <CalendarPlus color={colors.info} size={17} />
+      </Pressable>
+    );
+  }
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => openConcert(concert)}
+      className="max-w-full flex-row items-center gap-1.5 rounded-[10px] bg-background/75 px-3.5 py-2.5 active:opacity-80">
+      <Text className="text-[13px] text-foreground">{t('HomeStage.newEvent')}</Text>
+      <Text className="font-sans-semibold text-[13px] text-info">{t('HomeStage.viewInfo')}</Text>
+      <SquareArrowOutUpRight color={colors.info} size={16} />
+    </Pressable>
+  );
+}
+
+/** Kerangka saat memuat: kartu & teks abu-abu berdenyut. */
+function Skeleton() {
   const { width } = useWindowDimensions();
-  const featured = useApiResource('homepage', () => apiGet<HomepageResponse>('/homepage'));
-  const latest = useApiResource('concerts-latest', () => apiGet<Concert[]>('/concerts'));
-  // Hanya untuk titik "belum dibaca"; gagal memuat = titik tidak tampil (daftarnya punya state error sendiri).
-  const notifications = useNotifications('notifications-home');
-
-  const featuredList = featured.data?.featured_events ?? [];
-  const latestList = (latest.data ?? []).slice(0, LATEST_COUNT);
-  const name = customer?.name?.trim();
-  const cardWidth = Math.min(280, width * 0.68);
-
-  const goExplore = () => router.navigate('/explore');
+  const { card, height } = carouselMetrics(width);
+  const pulse = useSharedValue(1);
+  useEffect(() => {
+    pulse.value = withRepeat(withTiming(0.45, { duration: 800, reduceMotion: ReduceMotion.System }), -1, true);
+  }, [pulse]);
+  const style = useAnimatedStyle(() => ({ opacity: pulse.value }));
 
   return (
-    <Screen>
-      <ScrollView
-        contentContainerClassName="pb-10"
-        refreshControl={
-          <RefreshControl
-            refreshing={featured.refreshing || latest.refreshing}
-            onRefresh={() => {
-              featured.refresh();
-              latest.refresh();
-            }}
-            tintColor={colors.primary}
-            colors={[colors.primary]}
+    <Animated.View style={style} className="flex-1 items-center pt-6" accessibilityRole="progressbar" accessibilityLabel={t('States.loading')}>
+      <View className="flex-row items-center">
+        <View style={{ width: card, height }} className="rounded-2xl bg-muted" />
+        <View
+          style={{ width: card * 0.45, height: height * 0.86, marginLeft: width * 0.12, transform: [{ perspective: 600 }, { rotateY: '50deg' }, { rotateZ: '-18deg' }] }}
+          className="rounded-2xl bg-muted"
+        />
+      </View>
+      <View className="mt-8 h-5 w-3/5 rounded-md bg-muted" />
+      <View className="mt-3 h-5 w-2/5 rounded-md bg-muted" />
+      <View className="mt-10 h-4 w-1/2 rounded-md bg-muted" />
+      <View className="mt-4 h-10 w-3/5 rounded-xl bg-muted" />
+    </Animated.View>
+  );
+}
+
+export default function HomeScreen() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [index, setIndex] = useState(0);
+  const x = useSharedValue(0);
+  const { width } = useWindowDimensions();
+  const { item } = carouselMetrics(width);
+
+  const featured = useApiResource('homepage', () => apiGet<HomepageResponse>('/homepage'));
+  const featuredList = useMemo(() => featured.data?.featured_events ?? [], [featured.data]);
+  // belum ada event pilihan: pakai event mendatang dari daftar konser (tetap data asli, bukan contoh)
+  const needFallback = !!featured.data && featuredList.length === 0;
+  const all = useApiResource(needFallback ? 'concerts-home' : null, () => apiGet<Concert[]>('/concerts'));
+
+  const data = useMemo(
+    () => (needFallback ? upcomingEvents(all.data ?? []) : featuredList).slice(0, MAX_ITEMS),
+    [needFallback, all.data, featuredList]
+  );
+  const loading = featured.loading || (needFallback && all.loading);
+  const error = featured.error || (needFallback ? all.error : null);
+  const active = data[Math.min(index, data.length - 1)];
+  const showStage = !loading && !error && data.length > 0;
+
+  return (
+    <View className="flex-1 bg-surface">
+      <StatusBar style="dark" />
+      {showStage ? (
+        <>
+          <CarouselBackdrop data={data} x={x} item={item} />
+          {/* lapisan putih: latar abu-abu terang dengan warna poster yang samar (seperti referensi) */}
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: `${colors.background}8C` }]} pointerEvents="none" />
+          <LinearGradient
+            colors={[overlay.clear, `${colors.background}CC`]}
+            style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%' }}
+            pointerEvents="none"
           />
-        }>
-        <View className="flex-row items-start gap-3 px-4 pb-4 pt-2">
-          <View className="flex-1 gap-1">
-            <Text variant="display" className="text-2xl" accessibilityRole="header">
-              {name ? t('Home.greeting', { name }) : t('Home.greetingFallback')}
-            </Text>
-            <Text className="text-muted-foreground">{t('Home.subtitle')}</Text>
-          </View>
-          <Pressable
-            onPress={() => router.push('/notifications')}
-            accessibilityRole="button"
-            accessibilityLabel={
-              notifications.unread > 0
-                ? `${t('Profile.menu.notifications')}, ${t('Profile.menu.unread', { count: notifications.unread })}`
-                : t('Profile.menu.notifications')
-            }
-            className="h-11 w-11 items-center justify-center rounded-full border border-border active:bg-muted">
-            <Bell color={colors.foreground} size={20} />
-            {notifications.unread > 0 ? (
-              <View className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-background bg-primary" />
-            ) : null}
-          </Pressable>
-        </View>
+        </>
+      ) : null}
 
-        <Pressable
-          onPress={() => router.navigate({ pathname: '/explore', params: { focus: '1' } })}
-          accessibilityRole="search"
-          className="mx-4 mb-6 flex-row items-center gap-2 rounded-lg border border-input bg-surface px-4 py-3 active:opacity-80">
-          <Search color={colors['muted-foreground']} size={18} />
-          <Text className="text-muted-foreground">{t('Home.searchPlaceholder')}</Text>
-        </Pressable>
+      <SafeAreaView edges={['top', 'bottom']} className="flex-1">
+        <Header onMenu={() => setMenuOpen(true)} />
 
-        <SectionTitle title={t('Home.featuredTitle')} />
-        {featured.loading ? (
-          <LoadingState className="py-10" />
-        ) : featured.error ? (
-          <ErrorState error={featured.error} onRetry={featured.reload} className="py-6" />
-        ) : featuredList.length === 0 ? (
-          <EmptyState title={t('Home.featuredEmpty')} className="py-6" />
+        {loading ? (
+          <Skeleton />
+        ) : error ? (
+          <ErrorState error={error} onRetry={needFallback ? all.reload : featured.reload} />
+        ) : data.length === 0 || !active ? (
+          <EmptyState title={t('HomeStage.empty')} description={t('HomeStage.emptyBody')} />
         ) : (
-          <FlatList
-            horizontal
-            data={featuredList}
-            keyExtractor={(c) => String(c.id)}
-            showsHorizontalScrollIndicator={false}
-            snapToInterval={cardWidth + 16}
-            decelerationRate="fast"
-            contentContainerClassName="gap-4 px-4"
-            renderItem={({ item }) => <FeaturedConcertCard concert={item} width={cardWidth} />}
-          />
-        )}
-
-        <View className="mt-8">
-          <SectionTitle title={t('Home.allTitle')} onSeeAll={latestList.length > 0 ? goExplore : undefined} />
-          {latest.loading ? (
-            <LoadingState className="py-10" />
-          ) : latest.error ? (
-            <ErrorState error={latest.error} onRetry={latest.reload} className="py-6" />
-          ) : latestList.length === 0 ? (
-            <EmptyState title={t('Home.allEmpty')} className="py-6" />
-          ) : (
-            <View className="gap-5 px-4">
-              {latestList.map((c) => (
-                <ConcertCard key={c.id} concert={c} />
-              ))}
+          <View className="flex-1 pb-4">
+            <View className="flex-1 justify-center">
+              <PosterCarousel data={data} x={x} onIndexChange={setIndex} onOpen={openConcert} />
+              <Animated.View key={active.id} entering={FadeIn.duration(200).reduceMotion(ReduceMotion.System)} className="mt-4 px-6">
+                <Text
+                  variant="display"
+                  numberOfLines={2}
+                  className="text-center font-display-medium text-[19px] leading-7 tracking-normal">
+                  {active.title}
+                </Text>
+              </Animated.View>
+              <View className="mt-10">
+                <CarouselDots count={data.length} index={index} />
+              </View>
             </View>
-          )}
-        </View>
-      </ScrollView>
-    </Screen>
+
+            <View className="items-center gap-3 px-4 pb-4">
+              <Text className="text-[13px] text-muted-foreground">{t('HomeStage.tapHint')}</Text>
+              <InfoPill key={active.id} concert={active} />
+            </View>
+          </View>
+        )}
+      </SafeAreaView>
+
+      <HomeMenu visible={menuOpen} onClose={() => setMenuOpen(false)} />
+    </View>
   );
 }

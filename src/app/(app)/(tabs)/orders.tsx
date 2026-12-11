@@ -7,9 +7,12 @@ import { EventPoster } from '@/components/ui/event-poster';
 import { PageHeader, Screen } from '@/components/ui/screen';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
+import { LoginRequired } from '@/components/auth/login-required';
+import { TAB_BAR_SPACE } from '@/components/navigation/floating-tab-bar';
 import { useApiResource } from '@/hooks/use-api-resource';
 import { t } from '@/i18n';
 import { apiGet } from '@/lib/api';
+import { useSession } from '@/store/session';
 import { formatDate, formatIDR } from '@/lib/format';
 import { colors } from '@/theme/tokens';
 import type { Order } from '@/types/api';
@@ -52,6 +55,12 @@ function OrderRow({ order }: { order: Order }) {
 }
 
 export default function OrdersScreen() {
+  const signedIn = useSession().status === 'signed-in';
+  if (!signedIn) return <LoginRequired title={t('Orders.title')} body={t('LoginRequired.ordersBody')} />;
+  return <MyOrders />;
+}
+
+function MyOrders() {
   const orders = useApiResource('orders-history', () => apiGet<Order[]>('/orders/history'));
   const data = orders.data ?? [];
 
@@ -79,7 +88,8 @@ export default function OrdersScreen() {
         <FlatList
           data={data}
           keyExtractor={(o) => String(o.id)}
-          contentContainerClassName="gap-3 px-4 pb-10 grow"
+          contentContainerClassName="gap-3 px-4 grow"
+          contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE }}
           renderItem={({ item }) => <OrderRow order={item} />}
           ListHeaderComponent={
             orders.error ? (

@@ -1,13 +1,24 @@
 import { Stack } from 'expo-router';
 
+import { useSession } from '@/store/session';
 import { colors } from '@/theme/tokens';
 
-// Semua layar customer yang butuh login. Root layout melindungi grup ini dengan Stack.Protected.
+// Layar customer. Tab & detail konser terbuka untuk tamu; checkout, pesanan, detail tiket, dan notifikasi
+// butuh login (tamu yang membukanya dipindah ke /login).
 export default function AppLayout() {
+  const signedIn = useSession().status === 'signed-in';
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
       <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="orders/[id]/pay" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+      <Stack.Screen name="concerts/[id]/index" />
+      <Stack.Protected guard={signedIn} redirectTo="/login">
+        <Stack.Screen name="concerts/[id]/checkout" />
+        <Stack.Screen name="orders/[id]/index" />
+        <Stack.Screen name="orders/[id]/pay" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+        <Stack.Screen name="orders/[id]/simulate" />
+        <Stack.Screen name="tickets/[id]" />
+        <Stack.Screen name="notifications" />
+      </Stack.Protected>
     </Stack>
   );
 }
