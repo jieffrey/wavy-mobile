@@ -1,5 +1,4 @@
 import { Image } from 'expo-image';
-import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Extrapolation,
@@ -13,6 +12,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { PosterFallback } from '@/components/ui/event-poster';
 import { homeLayout } from '@/lib/home-layout';
+import { colors } from '@/theme/tokens';
 import { t } from '@/i18n';
 import type { Concert } from '@/types/api';
 
@@ -79,22 +79,18 @@ function PosterCard({
     };
   });
   const uri = posterOf(concert);
-  // Rasio asli poster (lebar/tinggi) dari gambar yang termuat; sebelum termuat pakai rasio kotak standar.
-  // Kartu dipas ke dalam kotak card x height tanpa memotong: poster tegak memakai tinggi penuh,
-  // poster lebar/kotak memakai lebar penuh dan lebih pendek.
-  const [ratio, setRatio] = useState(card / height);
-  const boxRatio = card / height;
-  const w = ratio >= boxRatio ? card : Math.round(height * ratio);
-  const h = ratio >= boxRatio ? Math.round(card / ratio) : height;
 
+  // Kartu selalu PORTRAIT (card x height). Gambar event dari backend umumnya lebar (±2,1:1), jadi gambar
+  // ditampilkan utuh (contain) di tengah kartu tanpa dipotong/ditarik, dan sisa ruang kartu diisi versi
+  // blur dari gambar yang sama. Poster yang memang tegak otomatis memenuhi kartu.
   return (
     <View style={{ width: item, height, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.View
         style={[
           {
-            width: w,
-            height: h,
-            borderRadius: 22,
+            width: card,
+            height,
+            borderRadius: 24,
             shadowColor: '#000',
             shadowOpacity: 0.18,
             shadowRadius: 18,
@@ -107,21 +103,22 @@ function PosterCard({
           onPress={onPress}
           accessibilityRole="button"
           accessibilityLabel={concert.title}
-          className="flex-1 overflow-hidden rounded-[22px] border-[4px] border-background bg-background active:opacity-90">
+          className="flex-1 overflow-hidden rounded-[24px] border-[4px] border-background bg-foreground active:opacity-90">
           {uri ? (
-            <Image
-              source={{ uri }}
-              contentFit="contain"
-              transition={150}
-              style={{ flex: 1, borderRadius: 18 }}
-              accessible={false}
-              onLoad={(e) => {
-                const { width: iw, height: ih } = e.source;
-                if (iw > 0 && ih > 0) setRatio(iw / ih);
-              }}
-            />
+            <View className="flex-1 overflow-hidden rounded-[20px]">
+              <Image
+                source={{ uri }}
+                contentFit="cover"
+                blurRadius={24}
+                transition={0}
+                style={StyleSheet.absoluteFill}
+                accessible={false}
+              />
+              <View style={[StyleSheet.absoluteFill, { backgroundColor: `${colors.stage}40` }]} />
+              <Image source={{ uri }} contentFit="contain" transition={150} style={{ flex: 1 }} accessible={false} />
+            </View>
           ) : (
-            <View className="flex-1 overflow-hidden rounded-[18px]">
+            <View className="flex-1 overflow-hidden rounded-[20px]">
               <PosterFallback title={concert.title} size="lg" />
             </View>
           )}
@@ -180,27 +177,23 @@ export function PosterCarousel({
   );
 }
 
-/** Indikator posisi: maksimal 5 titik; titik di tepi jendela mengecil kalau masih ada kartu di luar. */
+/**
+ * Indikator posisi: satu titik per event (carousel maksimal 10 event). Warna solid dari token, bukan
+ * opacity kelas, supaya titik nonaktif tetap terlihat di atas latar terang.
+ */
 export function CarouselDots({ count, index }: { count: number; index: number }) {
-  const size = Math.min(5, count);
-  // jendela 5 titik, titik aktif di tengah selama masih ada kartu di kedua sisi
-  const start = Math.min(Math.max(0, index - 2), count - size);
-
   return (
     <View
-      className="h-3 flex-row items-center justify-center gap-[9px]"
+      className="h-3 flex-row items-center justify-center gap-2"
       accessible
       accessibilityLabel={t('HomeStage.position', { index: index + 1, total: count })}>
-      {Array.from({ length: size }, (_, k) => {
-        const i = start + k;
+      {Array.from({ length: count }, (_, i) => {
         const active = i === index;
-        const edge = (k === 0 && start > 0) || (k === size - 1 && start + size < count);
-        const dot = active ? 10 : edge ? 5 : 8;
+        const dot = active ? 11 : 8;
         return (
           <View
             key={i}
-            style={{ width: dot, height: dot, borderRadius: dot / 2 }}
-            className={active ? 'bg-foreground' : 'bg-foreground/20'}
+            style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: active ? colors.foreground : `${colors.foreground}40` }}
           />
         );
       })}

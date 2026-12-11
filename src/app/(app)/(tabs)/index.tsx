@@ -79,7 +79,7 @@ function InfoPill({ concert, layout }: { concert: Concert; layout: HomeLayout })
     <Pressable
       accessibilityRole={counting ? 'button' : 'link'}
       onPress={() => openConcert(concert)}
-      className="max-w-full flex-row items-center justify-center gap-2.5 rounded-[18px] bg-background/90 px-[18px] active:opacity-80"
+      className="max-w-full flex-row items-center justify-center gap-2 rounded-2xl bg-background/85 px-3.5 active:opacity-80"
       style={{
         width: layout.pillWidth,
         height: layout.pillHeight,
@@ -92,7 +92,7 @@ function InfoPill({ concert, layout }: { concert: Concert; layout: HomeLayout })
       <Text
         numberOfLines={1}
         adjustsFontSizeToFit
-        minimumFontScale={0.75}
+        minimumFontScale={0.8}
         className="shrink font-sans-medium text-foreground"
         style={{ fontSize: layout.pillLabelSize }}>
         {counting ? t('HomeStage.startsIn') : t('HomeStage.newEvent')}
@@ -101,9 +101,9 @@ function InfoPill({ concert, layout }: { concert: Concert; layout: HomeLayout })
         {counting ? t('HomeStage.countdown', { d, h, m }) : t('HomeStage.viewInfo')}
       </Text>
       {counting ? (
-        <CalendarPlus color={colors.primary} size={24} />
+        <CalendarPlus color={colors.primary} size={22} />
       ) : (
-        <SquareArrowOutUpRight color={colors.primary} size={22} />
+        <SquareArrowOutUpRight color={colors.primary} size={20} />
       )}
     </Pressable>
   );
@@ -142,8 +142,6 @@ export default function HomeScreen() {
   const x = useSharedValue(0);
   const { width, height: screenH } = useWindowDimensions();
   const layout = homeLayout(width, screenH);
-  // jarak vertikal ikut tinggi layar (dengan batas), supaya seimbang di HP pendek maupun tinggi
-  const gap = (fraction: number, min: number, max: number) => Math.round(Math.min(max, Math.max(min, screenH * fraction)));
 
   const featured = useApiResource('homepage', () => apiGet<HomepageResponse>('/homepage'));
   const featuredList = useMemo(() => featured.data?.featured_events ?? [], [featured.data]);
@@ -166,12 +164,12 @@ export default function HomeScreen() {
       {showStage ? (
         <>
           <CarouselBackdrop data={data} x={x} item={layout.item} />
-          {/* warna poster aktif hanya samar; di atasnya gradasi putih → abu-abu muda → pink lembut yang
-              halus dari atas ke bawah */}
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: `${colors.background}C7` }]} pointerEvents="none" />
+          {/* warna poster aktif hanya samar; di atasnya gradasi abu-abu muda (atas) → pink lembut (tengah)
+              → abu-abu muda (bawah), menutup seluruh layar tanpa perpindahan warna yang tajam */}
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: `${colors.background}D1` }]} pointerEvents="none" />
           <LinearGradient
-            colors={[`${colors.background}B3`, `${colors.muted}80`, `${colors.primary}1F`]}
-            locations={[0, 0.55, 1]}
+            colors={[`${colors.muted}E6`, `${colors.primary}1A`, `${colors.muted}E6`]}
+            locations={[0, 0.5, 1]}
             style={StyleSheet.absoluteFill}
             pointerEvents="none"
           />
@@ -188,35 +186,41 @@ export default function HomeScreen() {
         ) : data.length === 0 || !active ? (
           <EmptyState title={t('HomeStage.empty')} description={t('HomeStage.emptyBody')} />
         ) : (
-          // Urutan: header → ruang napas → poster (atas-tengah) → judul → indikator → petunjuk → pil.
-          // Satu kolom di tengah dengan jarak mengikuti tinggi layar; di HP sangat pendek kolom bisa di-scroll.
+          // Urutan: header → jarak terkontrol → kartu poster (atas-tengah) → judul → indikator → area info
+          // (petunjuk + pil). Kolom mulai dari atas; sisa tinggi layar dibagi ke tiga pengisi dengan batas,
+          // jadi poster tidak turun ke tengah layar dan area info tidak terlepas jauh dari carousel.
           <ScrollView
             bounces={false}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingTop: gap(0.02, 8, 28), paddingBottom: gap(0.02, 12, 24) }}>
+            contentContainerStyle={{ flexGrow: 1 }}>
+            <View style={{ flexGrow: 1, minHeight: 8, maxHeight: 36 }} />
             <PosterCarousel data={data} x={x} onIndexChange={setIndex} onOpen={openConcert} />
             <Animated.View
               key={active.id}
               entering={FadeIn.duration(200).reduceMotion(ReduceMotion.System)}
               className="self-center"
-              style={{ width: '90%', marginTop: gap(0.014, 8, 16) }}>
+              style={{ width: '90%', marginTop: 4 }}>
               <Text
                 variant="display"
                 numberOfLines={3}
-                className="text-center font-display tracking-tight text-foreground"
+                className="text-center font-display tracking-normal text-foreground"
                 style={{ fontSize: layout.titleSize, lineHeight: layout.titleLineHeight }}>
                 {active.title}
               </Text>
             </Animated.View>
-            <View style={{ marginTop: gap(0.022, 14, 24) }}>
+            <View style={{ marginTop: 18 }}>
               <CarouselDots count={data.length} index={index} />
             </View>
-            <View className="items-center px-4" style={{ marginTop: gap(0.045, 24, 48), gap: gap(0.016, 10, 16) }}>
-              <Text className="text-center text-foreground/70" style={{ fontSize: layout.hintSize, lineHeight: Math.round(layout.hintSize * 1.4) }}>
+            <View style={{ flexGrow: 1, minHeight: 28, maxHeight: 64 }} />
+            <View className="items-center gap-3 px-4">
+              <Text
+                className="text-center font-sans-medium text-foreground/75"
+                style={{ fontSize: layout.hintSize, lineHeight: Math.round(layout.hintSize * 1.4) }}>
                 {t('HomeStage.tapHint')}
               </Text>
               <InfoPill key={active.id} concert={active} layout={layout} />
             </View>
+            <View style={{ flexGrow: 1, minHeight: 16 }} />
           </ScrollView>
         )}
       </SafeAreaView>
