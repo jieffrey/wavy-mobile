@@ -5,7 +5,7 @@ import type { Messages } from './id';
 export const en: Messages = {
   Onboarding: {
     skip: 'Skip',
-    next: 'Next',
+    next: 'Continue',
     signUp: 'Sign Up',
     logIn: 'Log In',
     progress: 'Step {step} of {total}',
