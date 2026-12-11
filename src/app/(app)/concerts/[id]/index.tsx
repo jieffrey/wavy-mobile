@@ -17,6 +17,7 @@ import { cn } from '@/lib/cn';
 import { formatDate, formatIDR, formatTime } from '@/lib/format';
 import { htmlToText } from '@/lib/plain-text';
 import { salesWindow } from '@/lib/sales';
+import { useSession } from '@/store/session';
 import { colors } from '@/theme/tokens';
 import type { TicketCategory } from '@/types/api';
 import { isSeatCategory } from '@/lib/seat-category';
@@ -74,6 +75,7 @@ function CategoryRow({ category }: { category: TicketCategory }) {
 export default function ConcertDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const concert = useConcert(id);
+  const signedIn = useSession().status === 'signed-in';
   const c = concert.data;
   // poster maks ±48% tinggi layar (dan tetap ≤ 460): judul & info terlihat tanpa harus scroll dulu
   const { height } = useWindowDimensions();
@@ -218,7 +220,12 @@ export default function ConcertDetailScreen() {
           <Button
             label={t('Sales.buy')}
             disabled={c.sales_status !== 'open' || c.ticket_categories.length === 0}
-            onPress={() => router.push({ pathname: '/concerts/[id]/checkout', params: { id: String(c.id) } })}
+            onPress={() =>
+              // tamu: masuk dulu (checkout butuh akun), lalu buka lagi event ini dari Beranda
+              signedIn
+                ? router.push({ pathname: '/concerts/[id]/checkout', params: { id: String(c.id) } })
+                : router.push('/login')
+            }
             className="px-6"
           />
         }

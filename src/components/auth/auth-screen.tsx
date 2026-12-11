@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { X } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import Animated, { FadeInLeft, FadeInRight, ReduceMotion } from 'react-native-reanimated';
@@ -168,11 +169,22 @@ export function AuthScreen() {
       <View className="overflow-hidden pb-9">
         <LoginBackdrop />
         <SafeAreaView edges={['top']} className="items-start gap-2 px-5 pt-6">
-          <View className="flex-row items-center gap-2.5">
+          <View className="flex-row items-center gap-2.5 self-stretch">
             <WavyLogo size={36} color={colors['primary-foreground']} />
-            <Text variant="display" className="text-3xl text-primary-foreground">
+            <Text variant="display" className="flex-1 text-3xl text-primary-foreground">
               Wavy
             </Text>
+            {/* dibuka dari app (tamu): kembali ke layar sebelumnya tanpa login */}
+            {router.canGoBack() ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('Common.close')}
+                onPress={() => router.back()}
+                hitSlop={10}
+                className="h-10 w-10 items-center justify-center rounded-full bg-primary-foreground/20 active:opacity-70">
+                <X color={colors['primary-foreground']} size={20} />
+              </Pressable>
+            ) : null}
           </View>
           <Text className="text-sm text-primary-foreground/90">{t('Auth.tagline')}</Text>
         </SafeAreaView>

@@ -1,8 +1,11 @@
 import { router } from 'expo-router';
-import { Bell, ChevronRight, LogOut, Sparkles } from 'lucide-react-native';
+import { Bell, ChevronRight, LogOut, ReceiptText, Sparkles } from 'lucide-react-native';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
+import { WavyLogo } from '@/components/brand/wavy-logo';
+import { TAB_BAR_SPACE } from '@/components/navigation/floating-tab-bar';
+import { AccountInfoLinks, AccountPreferences } from '@/components/profile/account-links';
 import { LevelRing } from '@/components/profile/level-ring';
 import { LocalePicker } from '@/components/profile/locale-picker';
 import { ProfileName } from '@/components/profile/profile-name';
@@ -136,7 +139,52 @@ function LevelSection({ data, orders }: { data: CustomerLevel; orders: number | 
   );
 }
 
+/** Akun tamu: kartu ajakan masuk + bahasa, bantuan, dan halaman info. */
+function GuestAccount() {
+  return (
+    <Screen>
+      <View className="border-b border-border px-4 pb-3 pt-2">
+        <Text variant="display" className="text-lg tracking-normal" accessibilityRole="header">
+          {t('Account.title')}
+        </Text>
+      </View>
+      <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + 16 }}>
+        <View className="flex-row items-center gap-3 border-b-8 border-muted px-4 py-5">
+          <View className="flex-1 gap-3">
+            <Text className="font-sans-semibold text-sm leading-5">{t('Account.promo')}</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push('/login')}
+              className="min-h-10 self-start justify-center rounded-lg bg-info px-4 active:opacity-80">
+              <Text className="font-sans-semibold text-xs text-info-foreground">{t('LoginRequired.action')}</Text>
+            </Pressable>
+          </View>
+          <View className="h-24 w-28 items-center justify-center rounded-2xl bg-info-subtle" accessible={false}>
+            <View className="h-16 w-16 items-center justify-center rounded-2xl bg-primary" style={{ transform: [{ rotate: '-8deg' }] }}>
+              <WavyLogo size={40} color={colors['primary-foreground']} />
+            </View>
+          </View>
+        </View>
+        <View className="border-b-8 border-muted">
+          <AccountPreferences />
+        </View>
+        <AccountInfoLinks />
+        <View className="px-4 pt-4">
+          <Pressable accessibilityRole="button" onPress={() => router.push('/staff-login')} hitSlop={6} className="self-start active:opacity-70">
+            <Text className="text-xs text-muted-foreground underline">{t('Account.staffLogin')}</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+    </Screen>
+  );
+}
+
 export default function ProfileScreen() {
+  const signedIn = useSession().status === 'signed-in';
+  return signedIn ? <SignedInProfile /> : <GuestAccount />;
+}
+
+function SignedInProfile() {
   const { customer, signOut, updateCustomer } = useSession();
   const { replay } = useOnboarding();
   const level = useApiResource('me-level', () => apiGet<CustomerLevel>('/me/level'));
@@ -167,7 +215,8 @@ export default function ProfileScreen() {
     <Screen>
       <PageHeader eyebrow={t('Profile.eyebrow')} title={t('Profile.title')} />
       <ScrollView
-        contentContainerClassName="gap-4 px-4 pb-10"
+        contentContainerClassName="gap-4 px-4"
+        contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + 16 }}
         refreshControl={
           <RefreshControl
             refreshing={level.refreshing}
@@ -214,6 +263,12 @@ export default function ProfileScreen() {
             onPress={() => router.push('/notifications')}
           />
           <View className="h-px bg-border" />
+          <MenuRow
+            icon={<ReceiptText color={colors.foreground} size={20} />}
+            label={t('Account.orders')}
+            onPress={() => router.navigate('/orders')}
+          />
+          <View className="h-px bg-border" />
           <LocalePicker />
           <View className="h-px bg-border" />
           <MenuRow
@@ -228,6 +283,10 @@ export default function ProfileScreen() {
             onPress={confirmLogout}
             danger
           />
+        </View>
+
+        <View className="overflow-hidden rounded-xl border border-border">
+          <AccountInfoLinks />
         </View>
       </ScrollView>
     </Screen>

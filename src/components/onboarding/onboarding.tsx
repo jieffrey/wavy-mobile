@@ -12,7 +12,8 @@ import { cn } from '@/lib/cn';
 import { colors } from '@/theme/tokens';
 
 // Onboarding pertama kali buka app. Alur & perilaku mengikuti SWMS: 3 slide (pindah hanya lewat tombol, tidak bisa digeser), segmen progres,
-// "Lewati" di kanan atas (kecuali slide terakhir), tombol besar "Continue"; slide terakhir: "Sign Up" + "Log In".
+// "Skip" di kanan atas semua slide (masuk sebagai tamu ke Beranda), tombol besar "Continue";
+// slide terakhir: "Sign Up" + "Log In" (ke /login).
 // Tiap slide = ilustrasi penuh layar (assets/images/onboarding/onboarding-N.png, cover + tengah, ikut bergeser
 // bersama slidenya) dengan teks rata tengah di bagian bawah ilustrasi (area gelombang).
 
@@ -76,9 +77,9 @@ const ON_ART_SHADOW = {
 const clamp = (min: number, value: number, max: number) => Math.min(max, Math.max(min, value));
 
 /**
- * `onStart` = tutup onboarding lalu ke halaman masuk. Sign Up & Log In sama-sama memakainya karena daftar dan
- * masuk customer adalah satu alur di /login (email → OTP → akun baru isi nama); user yang belum login sudah
- * berada di /login di balik overlay ini.
+ * `onSkip` = tutup onboarding; tamu langsung berada di Beranda di balik overlay ini.
+ * `onStart` = tutup onboarding lalu buka /login. Sign Up & Log In sama-sama memakainya karena daftar dan
+ * masuk customer adalah satu alur di /login (email → OTP → akun baru isi nama).
  */
 export function Onboarding({ onSkip, onStart }: { onSkip: () => void; onStart: () => void }) {
   const { width } = useWindowDimensions();
@@ -141,13 +142,10 @@ export function Onboarding({ onSkip, onStart }: { onSkip: () => void; onStart: (
                         />
                       ))}
                     </View>
-                    {!isLast ? (
-                      <Pressable accessibilityRole="button" onPress={onSkip} hitSlop={12} className="active:opacity-70">
-                        <Text className={cn('font-sans-semibold text-sm underline', TEXT)}>{t('Onboarding.skip')}</Text>
-                      </Pressable>
-                    ) : (
-                      <View />
-                    )}
+                    {/* Skip di semua slide (termasuk terakhir): tutup onboarding, tamu langsung ke Beranda */}
+                    <Pressable accessibilityRole="button" onPress={onSkip} hitSlop={12} className="active:opacity-70">
+                      <Text className={cn('font-sans-semibold text-sm underline', TEXT)}>{t('Onboarding.skip')}</Text>
+                    </Pressable>
                   </View>
 
                   {/* teks di bagian bawah ilustrasi (area gelombang), di bawah tokoh, tiket & gerbang QR */}
