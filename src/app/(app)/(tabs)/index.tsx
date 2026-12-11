@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { CalendarPlus, SquareArrowOutUpRight, Ticket } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   FadeIn,
   ReduceMotion,
@@ -125,8 +125,9 @@ export default function HomeScreen() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const x = useSharedValue(0);
-  const { width } = useWindowDimensions();
+  const { width, height: screenH } = useWindowDimensions();
   const { item } = carouselMetrics(width);
+  const gap = (fraction: number, min: number, max: number) => Math.round(Math.min(max, Math.max(min, screenH * fraction)));
 
   const featured = useApiResource('homepage', () => apiGet<HomepageResponse>('/homepage'));
   const featuredList = useMemo(() => featured.data?.featured_events ?? [], [featured.data]);
@@ -149,8 +150,14 @@ export default function HomeScreen() {
       {showStage ? (
         <>
           <CarouselBackdrop data={data} x={x} item={item} />
-          {/* lapisan putih: latar abu-abu terang dengan warna poster yang samar (seperti referensi) */}
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: `${colors.background}8C` }]} pointerEvents="none" />
+          {/* lapisan putih: latar abu-abu terang dengan warna poster yang samar (seperti referensi),
+              plus gradasi halus terang di atas & bawah supaya tidak ada perpindahan warna yang tajam */}
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: `${colors.background}80` }]} pointerEvents="none" />
+          <LinearGradient
+            colors={[`${colors.background}B3`, `${colors.background}00`]}
+            style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '30%' }}
+            pointerEvents="none"
+          />
           <LinearGradient
             colors={[overlay.clear, `${colors.background}CC`]}
             style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%' }}
@@ -169,27 +176,33 @@ export default function HomeScreen() {
         ) : data.length === 0 || !active ? (
           <EmptyState title={t('HomeStage.empty')} description={t('HomeStage.emptyBody')} />
         ) : (
-          <View className="flex-1 pb-4">
-            <View className="flex-1 justify-center">
-              <PosterCarousel data={data} x={x} onIndexChange={setIndex} onOpen={openConcert} />
-              <Animated.View key={active.id} entering={FadeIn.duration(200).reduceMotion(ReduceMotion.System)} className="mt-4 px-6">
-                <Text
-                  variant="display"
-                  numberOfLines={2}
-                  className="text-center font-display-medium text-[19px] leading-7 tracking-normal">
-                  {active.title}
-                </Text>
-              </Animated.View>
-              <View className="mt-10">
-                <CarouselDots count={data.length} index={index} />
-              </View>
+          // Satu kolom di tengah layar (poster → judul → indikator → petunjuk → pil), jarak mengikuti tinggi
+          // layar seperti referensi: bagian bawah tidak kosong di HP tinggi, tidak sesak di HP pendek.
+          <ScrollView
+            bounces={false}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingBottom: 12 }}>
+            <PosterCarousel data={data} x={x} onIndexChange={setIndex} onOpen={openConcert} />
+            <Animated.View
+              key={active.id}
+              entering={FadeIn.duration(200).reduceMotion(ReduceMotion.System)}
+              className="px-6"
+              style={{ marginTop: gap(0.012, 6, 14) }}>
+              <Text
+                variant="display"
+                numberOfLines={3}
+                className="text-center font-display-semibold text-[20px] leading-[28px] tracking-normal text-foreground">
+                {active.title}
+              </Text>
+            </Animated.View>
+            <View style={{ marginTop: gap(0.04, 20, 40) }}>
+              <CarouselDots count={data.length} index={index} />
             </View>
-
-            <View className="items-center gap-3 px-4 pb-4">
-              <Text className="text-[13px] text-muted-foreground">{t('HomeStage.tapHint')}</Text>
+            <View className="items-center gap-3 px-4" style={{ marginTop: gap(0.085, 32, 88) }}>
+              <Text className="text-center font-sans-medium text-[13px] text-foreground/70">{t('HomeStage.tapHint')}</Text>
               <InfoPill key={active.id} concert={active} />
             </View>
-          </View>
+          </ScrollView>
         )}
       </SafeAreaView>
 
