@@ -176,24 +176,93 @@ export function PosterCarousel({
   );
 }
 
-/** Indikator posisi: satu titik per event; warna solid dari token supaya titik nonaktif tetap terlihat. */
-export function CarouselDots({ count, index, layout }: { count: number; index: number; layout: HomeLayout }) {
+// ---------- indikator ----------
+// Seperti video: titik putih, maksimal 5 terlihat. Ukuran & terang tiap titik dihitung terus dari posisi
+// geser (bukan hanya indeks), jadi berpindah halus saat kartu digeser. Kalau event > 5, deretan titik
+// ikut bergeser dan titik di ujung jendela mengecil menandakan masih ada event di luar.
+const VISIBLE_DOTS = 5;
+
+function Dot({ i, count, x, item, layout }: { i: number; count: number; x: SharedValue<number>; item: number; layout: HomeLayout }) {
+  const pitch = layout.dotActive + layout.dotGap;
+  const style = useAnimatedStyle(() => {
+    const p = item > 0 ? x.value / item : 0;
+    const near = Math.max(0, 1 - Math.abs(p - i)); // 1 = titik aktif
+    let size = layout.dotInactive + (layout.dotActive - layout.dotInactive) * near;
+    let opacity = 0.5 + 0.5 * near;
+    if (count > VISIBLE_DOTS) {
+      const half = (VISIBLE_DOTS - 1) / 2;
+      const center = Math.min(Math.max(p, half), count - 1 - half);
+      const d = Math.abs(i - center);
+      // titik di tepi jendela mengecil, di luar jendela hilang
+      const edge = interpolate(d, [half - 0.5, half, half + 0.6], [1, 0.55, 0], Extrapolation.CLAMP);
+      size *= edge;
+      opacity *= edge;
+    }
+    return { width: size, height: size, borderRadius: size / 2, opacity };
+  });
+  return (
+    <View style={{ width: pitch, alignItems: 'center', justifyContent: 'center' }}>
+      <Animated.View style={[{ backgroundColor: colors.background }, style]} />
+    </View>
+  );
+}
+
+export function CarouselDots({
+  count,
+  index,
+  x,
+  item,
+  layout,
+}: {
+  count: number;
+  index: number;
+  x: SharedValue<number>;
+  item: number;
+  layout: HomeLayout;
+}) {
+  const pitch = layout.dotActive + layout.dotGap;
+  const shown = Math.min(VISIBLE_DOTS, count);
+  const strip = useAnimatedStyle(() => {
+    if (count <= VISIBLE_DOTS) return { transform: [{ translateX: 0 }] };
+    const half = (VISIBLE_DOTS - 1) / 2;
+    const p = item > 0 ? x.value / item : 0;
+    const center = Math.min(Math.max(p, half), count - 1 - half);
+    return { transform: [{ translateX: -(center - half) * pitch }] };
+  });
   return (
     <View
-      className="flex-row items-center justify-center"
-      style={{ height: layout.dotActive + 4, gap: layout.dotGap }}
+      className="self-center overflow-hidden"
+      style={{ width: shown * pitch, height: layout.dotActive + 4 }}
       accessible
       accessibilityLabel={t('HomeStage.position', { index: index + 1, total: count })}>
-      {Array.from({ length: count }, (_, i) => {
-        const active = i === index;
-        const dot = active ? layout.dotActive : layout.dotInactive;
-        return (
-          <View
-            key={i}
-            style={{ width: dot, height: dot, borderRadius: dot / 2, backgroundColor: active ? `${colors.foreground}CC` : `${colors.foreground}40` }}
-          />
-        );
-      })}
+      <Animated.View className="h-full flex-row items-center" style={strip}>
+        {Array.from({ length: count }, (_, i) => (
+          <Dot key={i} i={i} count={count} x={x} item={item} layout={layout} />
+        ))}
+      </Animated.View>
     </View>
+  );
+}
+
+/**
+ * Bentuk di bawah indikator seperti video: kotak tipis selebar poster, sedikit lebih gelap dari latar,
+ * sudut bawah membulat dan tepi putih halus.
+ */
+export function CarouselBase({ width, height }: { width: number; height: number }) {
+  return (
+    <View
+      pointerEvents="none"
+      className="self-center"
+      style={{
+        width,
+        height,
+        borderBottomLeftRadius: Math.round(height * 0.55),
+        borderBottomRightRadius: Math.round(height * 0.55),
+        backgroundColor: `${colors.foreground}0F`,
+        borderWidth: 1,
+        borderTopWidth: 0,
+        borderColor: `${colors.background}99`,
+      }}
+    />
   );
 }

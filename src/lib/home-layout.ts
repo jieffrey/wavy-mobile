@@ -18,7 +18,11 @@ export interface HomeLayout {
   gapTitle: number;
   /** bawah judul → indikator (48) */
   gapDots: number;
-  /** indikator → petunjuk (76) */
+  /** indikator → kotak dasar (16) */
+  gapBase: number;
+  /** tinggi kotak dasar di bawah indikator (22) */
+  baseHeight: number;
+  /** kotak dasar → petunjuk (38) */
   gapHint: number;
   /** petunjuk → pil (15) */
   gapPill: number;
@@ -49,13 +53,15 @@ export function homeLayout(width: number, height: number): HomeLayout {
     gapTop: Math.max(8, Math.round(87 * v) - 16),
     gapTitle: Math.max(10, Math.round(42 * v) - 16),
     gapDots: Math.round(clamp(16, 48 * v, 64)),
-    gapHint: Math.round(clamp(28, 76 * v, 96)),
+    gapBase: Math.round(clamp(10, 16 * v, 20)),
+    baseHeight: Math.round(22 * v),
+    gapHint: Math.round(clamp(20, 38 * v, 52)),
     gapPill: Math.round(clamp(8, 15 * v, 18)),
     titleSize,
     titleLineHeight: Math.round(28 * s),
-    dotActive: Math.round(8 * s),
-    dotInactive: Math.round(6 * s),
-    dotGap: Math.round(6 * s),
+    dotActive: Math.round(10 * s),
+    dotInactive: Math.round(7 * s),
+    dotGap: Math.round(5 * s),
     hintSize: Math.round(13 * s),
     pillWidth: Math.round(Math.min(232 * s, width - 32)),
     pillHeight: Math.round(40 * s),
