@@ -365,7 +365,7 @@ export const en: Messages = {
     myTickets: 'My tickets',
     tapHint: 'Tap the banner to see event info',
     startsIn: 'Event starts in',
-    countdown: '{d}d {h}h {m}m',
+    countdown: '{d}d : {h}h : {m}m',
     newEvent: 'New event is here!',
     viewInfo: 'View Ticket Info',
     position: 'Event {index} of {total}',
