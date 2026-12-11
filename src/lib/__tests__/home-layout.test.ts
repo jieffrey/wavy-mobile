@@ -20,7 +20,7 @@ function positions(w: number, h: number) {
   const posterBottom = posterTop + l.posterHeight;
   const titleTop = posterBottom + 16 + l.gapTitle;
   const dotsTop = titleTop + l.titleLineHeight * 2 + l.gapDots;
-  const hintTop = dotsTop + l.dotActive + 4 + l.gapHint;
+  const hintTop = dotsTop + l.dotActive + 4 + l.gapBase + l.baseHeight + l.gapHint;
   const pillTop = hintTop + l.hintSize * 1.4 + l.gapPill;
   const pillBottom = pillTop + l.pillHeight;
   return { posterTop, posterBottom, titleTop, dotsTop, hintTop, pillTop, pillBottom };

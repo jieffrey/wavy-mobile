@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { CalendarPlus, SquareArrowOutUpRight, Ticket } from 'lucide-react-native';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   FadeIn,
@@ -14,9 +14,9 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { WavyLogo } from '@/components/brand/wavy-logo';
 import { HomeMenu } from '@/components/home/home-menu';
-import { CarouselBackdrop, CarouselDots, carouselMetrics, PosterCarousel } from '@/components/home/poster-carousel';
+import { AnimatedWordmark } from '@/components/home/animated-wordmark';
+import { CarouselBackdrop, CarouselBase, CarouselDots, carouselMetrics, PosterCarousel } from '@/components/home/poster-carousel';
 import { MenuIcon } from '@/components/ui/menu-icon';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
@@ -37,8 +37,22 @@ const MAX_ITEMS = 10;
 
 const openConcert = (c: Concert) => router.push({ pathname: '/concerts/[id]', params: { id: String(c.id) } });
 
-function Header({ onMenu }: { onMenu: () => void }) {
-  const tint = colors.foreground;
+/** Ikon header dengan bayangan halus (putih di atas latar poster, seperti video). */
+function HeaderIcon({ children, light }: { children: ReactNode; light: boolean }) {
+  return (
+    <View
+      style={
+        light
+          ? { shadowColor: colors.stage, shadowOpacity: 0.35, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } }
+          : undefined
+      }>
+      {children}
+    </View>
+  );
+}
+
+function Header({ onMenu, light }: { onMenu: () => void; light: boolean }) {
+  const tint = light ? colors['primary-foreground'] : colors.foreground;
   return (
     <View className="h-14 flex-row items-center justify-between px-3">
       <Pressable
@@ -47,21 +61,20 @@ function Header({ onMenu }: { onMenu: () => void }) {
         onPress={onMenu}
         hitSlop={8}
         className="h-11 w-11 items-center justify-center rounded-full active:opacity-60">
-        <MenuIcon color={tint} size={26} />
+        <HeaderIcon light={light}>
+          <MenuIcon color={tint} size={26} />
+        </HeaderIcon>
       </Pressable>
-      <View className="flex-row items-center gap-1.5" accessible accessibilityRole="header" accessibilityLabel="Wavy">
-        <WavyLogo size={30} color={colors['primary-glow']} />
-        <Text variant="display" className="text-[22px] leading-7 tracking-tight text-foreground">
-          Wavy
-        </Text>
-      </View>
+      <AnimatedWordmark textColor={light ? colors['primary-foreground'] : colors.foreground} iconColor={colors.info} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('HomeStage.myTickets')}
         onPress={() => router.navigate('/tickets')}
         hitSlop={8}
         className="h-11 w-11 items-center justify-center rounded-full active:opacity-60">
-        <Ticket color={tint} size={22} strokeWidth={1.8} />
+        <HeaderIcon light={light}>
+          <Ticket color={tint} size={22} strokeWidth={1.8} />
+        </HeaderIcon>
       </Pressable>
     </View>
   );
@@ -161,7 +174,7 @@ export default function HomeScreen() {
       ) : null}
 
       <SafeAreaView edges={['top', 'bottom']} className="flex-1">
-        <Header onMenu={() => setMenuOpen(true)} />
+        <Header onMenu={() => setMenuOpen(true)} light={showStage} />
 
         {loading ? (
           <Skeleton />
@@ -190,7 +203,10 @@ export default function HomeScreen() {
               </Text>
             </Animated.View>
             <View style={{ marginTop: layout.gapDots }}>
-              <CarouselDots count={data.length} index={index} layout={layout} />
+              <CarouselDots count={data.length} index={index} x={x} item={layout.item} layout={layout} />
+            </View>
+            <View style={{ marginTop: layout.gapBase }}>
+              <CarouselBase width={layout.card} height={layout.baseHeight} />
             </View>
             <View className="items-center px-4" style={{ marginTop: layout.gapHint, gap: layout.gapPill }}>
               <Text className="text-center text-muted-foreground" style={{ fontSize: layout.hintSize, lineHeight: Math.round(layout.hintSize * 1.4) }}>
