@@ -14,7 +14,7 @@ import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LoginBackdrop } from '@/components/brand/login-backdrop';
-import { COMPOSITION_HEIGHT, EnterComposition, SecureComposition } from '@/components/onboarding/compositions';
+import { COMPOSITION_HEIGHT, EnterComposition } from '@/components/onboarding/compositions';
 import { Text } from '@/components/ui/text';
 import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
@@ -22,21 +22,64 @@ import { colors } from '@/theme/tokens';
 
 // Onboarding pertama kali buka app. Alur & perilaku mengikuti SWMS: 3 slide geser, segmen progres,
 // "Lewati" di kanan atas (kecuali slide terakhir), tombol besar "Lanjut" → "Mulai" (ke login).
-// Slide 1 = ilustrasi penuh layar (assets/images/onboarding/onboarding-1.png, ikut bergeser bersama slidenya),
-// teks rata tengah di bawah ilustrasi. Slide 2 & 3 = latar login web (login-otp.png), sama dengan splash,
-// tidak ikut bergeser, dengan komposisi UI di tengah.
+// Slide 1 & 2 = ilustrasi penuh layar (assets/images/onboarding/onboarding-N.png, cover + tengah, ikut bergeser
+// bersama slidenya) dengan teks rata tengah di atasnya: slide 1 di bawah ilustrasi, slide 2 di tengah layar.
+// Slide 3 = latar login web (login-otp.png), sama dengan splash, tidak ikut bergeser, dengan komposisi UI di tengah.
 
-type Slide = { key: 'slide1' | 'slide2' | 'slide3' } & (
-  | { illustration: ImageSource | number; Composition?: undefined }
-  | { illustration?: undefined; Composition: ComponentType<{ active: boolean }> }
+/** Teks slide; fungsi supaya dibaca saat render (ikut bahasa aktif). */
+interface ArtCopy {
+  kicker?: string;
+  title: string;
+  /** baris kedua judul, pink terang */
+  accent?: string;
+  body: string;
+}
+
+type Slide = {
+  key: 'slide1' | 'slide2' | 'slide3';
+  copy: () => ArtCopy;
+  /** label tombol lanjut khusus slide ini */
+  next?: () => string;
+} & (
+  | {
+      illustration: ImageSource | number;
+      /** posisi teks: di bawah ilustrasi (area gelombang) atau di tengah layar */
+      placement: 'bottom' | 'center';
+      Composition?: undefined;
+    }
+  | { illustration?: undefined; placement?: undefined; Composition: ComponentType<{ active: boolean }> }
 );
 
 // Semua slide berada di atas latar berwarna (ilustrasi atau LoginBackdrop pink), jadi teks, segmen progres,
 // dan tombol memakai satu set warna terang.
 const SLIDES: Slide[] = [
-  { key: 'slide1', illustration: require('../../../assets/images/onboarding/onboarding-1.png') },
-  { key: 'slide2', Composition: SecureComposition },
-  { key: 'slide3', Composition: EnterComposition },
+  {
+    key: 'slide1',
+    illustration: require('../../../assets/images/onboarding/onboarding-1.png'),
+    placement: 'bottom',
+    copy: () => ({
+      kicker: t('Onboarding.slide1.kicker'),
+      title: t('Onboarding.slide1.title'),
+      accent: t('Onboarding.slide1.titleAccent'),
+      body: t('Onboarding.slide1.body'),
+    }),
+  },
+  {
+    key: 'slide2',
+    illustration: require('../../../assets/images/onboarding/onboarding-2.png'),
+    placement: 'center',
+    copy: () => ({ title: t('Onboarding.slide2.title'), body: t('Onboarding.slide2.body') }),
+    next: () => t('Onboarding.slide2.next'),
+  },
+  {
+    key: 'slide3',
+    Composition: EnterComposition,
+    copy: () => ({
+      kicker: t('Onboarding.slide3.kicker'),
+      title: t('Onboarding.slide3.title'),
+      body: t('Onboarding.slide3.body'),
+    }),
+  },
 ];
 
 const TEXT = 'text-primary-foreground';
@@ -90,6 +133,7 @@ export function Onboarding({ onSkip, onStart }: { onSkip: () => void; onStart: (
         {SLIDES.map((slide, slideIndex) => {
           const isLast = slideIndex === last;
           const { Composition, illustration } = slide;
+          const art = slide.copy();
           return (
             <View key={slide.key} style={{ width, flex: 1 }}>
               {illustration ? (
@@ -144,11 +188,17 @@ export function Onboarding({ onSkip, onStart }: { onSkip: () => void; onStart: (
                   ) : null}
 
                   {illustration ? (
-                    // teks di bagian bawah ilustrasi (area gelombang), di bawah wajah tokoh & tiket
-                    <View className="mt-auto items-center gap-3 px-2 pb-3">
-                      <Text variant="label" style={ON_ART_SHADOW} className={cn('text-center text-[11px]', MUTED)}>
-                        {t(`Onboarding.${slide.key}.kicker`)}
-                      </Text>
+                    // bottom: di bawah ilustrasi (area gelombang), di bawah wajah tokoh & tiket; center: tengah layar
+                    <View
+                      className={cn(
+                        'items-center gap-3 px-2',
+                        slide.placement === 'center' ? 'flex-1 justify-center' : 'mt-auto pb-3'
+                      )}>
+                      {art.kicker ? (
+                        <Text variant="label" style={ON_ART_SHADOW} className={cn('text-center text-[11px]', MUTED)}>
+                          {art.kicker}
+                        </Text>
+                      ) : null}
                       <Text
                         variant="display"
                         accessibilityRole="header"
@@ -157,31 +207,35 @@ export function Onboarding({ onSkip, onStart }: { onSkip: () => void; onStart: (
                           { fontSize: heroTitleSize, lineHeight: Math.round(heroTitleSize * 1.2) },
                         ]}
                         className={cn('text-center font-display', TEXT)}>
-                        {t(`Onboarding.${slide.key}.title`)}
-                        {'\n'}
-                        <Text variant="display" className="font-display text-primary-bright">
-                          {t('Onboarding.slide1.titleAccent')}
-                        </Text>
+                        {art.title}
+                        {art.accent ? (
+                          <>
+                            {'\n'}
+                            <Text variant="display" className="font-display text-primary-bright">
+                              {art.accent}
+                            </Text>
+                          </>
+                        ) : null}
                       </Text>
                       <Text
                         style={ON_ART_SHADOW}
                         className={cn('max-w-[340px] text-center text-[15px] leading-6', MUTED)}>
-                        {t(`Onboarding.${slide.key}.body`)}
+                        {art.body}
                       </Text>
                     </View>
                   ) : (
                     <View className="gap-1.5">
                       <Text variant="label" className={cn('text-[11px]', MUTED)}>
-                        {t(`Onboarding.${slide.key}.kicker`)}
+                        {art.kicker}
                       </Text>
                       <Text
                         variant="display"
                         accessibilityRole="header"
                         style={{ fontSize: titleSize, lineHeight: Math.round(titleSize * 1.15) }}
                         className={cn('tracking-tighter', TEXT)}>
-                        {t(`Onboarding.${slide.key}.title`)}
+                        {art.title}
                       </Text>
-                      <Text className={cn('text-sm leading-5', MUTED)}>{t(`Onboarding.${slide.key}.body`)}</Text>
+                      <Text className={cn('text-sm leading-5', MUTED)}>{art.body}</Text>
                     </View>
                   )}
 
@@ -190,7 +244,7 @@ export function Onboarding({ onSkip, onStart }: { onSkip: () => void; onStart: (
                     onPress={() => (isLast ? onStart() : goTo(slideIndex + 1))}
                     className="min-h-[52px] items-center justify-center rounded-xl bg-primary-foreground active:opacity-80">
                     <Text className="font-sans-bold text-base text-info">
-                      {isLast ? t('Onboarding.start') : t('Onboarding.next')}
+                      {isLast ? t('Onboarding.start') : (slide.next?.() ?? t('Onboarding.next'))}
                     </Text>
                   </Pressable>
                 </View>

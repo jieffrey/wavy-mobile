@@ -1,4 +1,4 @@
-import { BadgeCheck, Clock } from 'lucide-react-native';
+import { BadgeCheck } from 'lucide-react-native';
 import { View } from 'react-native';
 
 import { Piece } from '@/components/onboarding/piece';
@@ -6,54 +6,10 @@ import { Text } from '@/components/ui/text';
 import { t } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
-// Komposisi animasi slide onboarding 2 & 3 (slide 1 memakai ilustrasi penuh layar; tinggi dasar 250; onboarding.tsx menskalakannya lagi
-// sesuai tinggi layar). Ilustrasi saja: tidak menampilkan data konser/harga, hanya bentuk kartu,
-// kategori, timer aturan 15 menit, dan tiket QR.
+// Komposisi animasi slide onboarding 3 (slide 1 & 2 memakai ilustrasi penuh layar). Tinggi dasar 250;
+// onboarding.tsx menskalakannya lagi sesuai tinggi layar. Ilustrasi saja: tiket QR dekoratif, bukan data.
 export const COMPOSITION_HEIGHT = 250;
 
-const CATEGORIES = [
-  { name: 'Festival', qty: '× 2', motion: 'snapLeft', align: 'flex-start' },
-  { name: 'VIP', qty: '× 1', motion: 'snapRight', align: 'flex-end' },
-  { name: 'CAT 1', qty: '× 4', motion: 'snapLeft', align: 'flex-start' },
-] as const;
-
-// 02 · amankan: kategori tiket masuk dari kiri/kanan, timer 15:00 pop di pojok.
-export function SecureComposition({ active }: { active: boolean }) {
-  return (
-    <View style={{ height: COMPOSITION_HEIGHT }} className="w-full justify-center">
-      <View className="gap-2.5 pt-8">
-        {CATEGORIES.map((c, i) => (
-          <Piece
-            key={c.name}
-            active={active}
-            motion={c.motion}
-            delay={200 + i * 170}
-            rotate={i === 1 ? 2 : -2}
-            style={{ alignSelf: c.align }}>
-            <View className="w-52 flex-row items-center justify-between rounded-xl bg-background px-4 py-3">
-              <Text variant="display" className="text-base">
-                {c.name}
-              </Text>
-              <Text variant="mono" className="font-mono-semibold text-primary">
-                {c.qty}
-              </Text>
-            </View>
-          </Piece>
-        ))}
-      </View>
-      <Piece active={active} delay={40} rotate={8} drift style={{ position: 'absolute', right: 0, top: 0 }}>
-        <View className="flex-row items-center gap-2 rounded-full bg-stage px-3.5 py-2.5">
-          <Clock color={colors['primary-foreground']} size={16} />
-          <Text variant="mono" className="font-mono-semibold text-base text-primary-foreground">
-            15:00
-          </Text>
-        </View>
-      </Piece>
-    </View>
-  );
-}
-
-// Pola QR dekoratif 7x7 (bukan QR sungguhan): 1 = kotak terisi.
 const QR_ROWS = ['1110111', '1010001', '1110101', '0001010', '1101011', '1001101', '1110110'];
 
 function DecorativeQr() {

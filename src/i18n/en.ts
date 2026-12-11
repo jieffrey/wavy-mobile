@@ -15,9 +15,9 @@ export const en: Messages = {
       body: 'Now you can easily send your tickets to friends or family and enjoy every unforgettable moment together.',
     },
     slide2: {
-      kicker: '02 · secure',
-      title: 'Pick tickets,\nhold for 15 min.',
-      body: 'One category, up to 4 tickets per order. Pay with Midtrans before the timer runs out.',
+      title: 'Feel the Music,\nLive the Moment.',
+      body: 'Discover amazing concerts and enjoy unforgettable moments with Wavy.',
+      next: 'Continue',
     },
     slide3: {
       kicker: '03 · get in',
