@@ -12,17 +12,16 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { PosterFallback } from '@/components/ui/event-poster';
+import { homeLayout } from '@/lib/home-layout';
 import { t } from '@/i18n';
 import type { Concert } from '@/types/api';
 
 // Carousel poster: kartu tengah tegak; tetangga kiri/kanan mengintip di tepi layar, diputar 3D menghadap
 // ke tengah (rotateY) sekaligus dimiringkan (rotateZ) dengan ujung atas condong ke tengah. Latar penuh = poster aktif yang di-blur, berganti halus saat digeser.
 
-export function carouselMetrics(width: number) {
-  const card = Math.round(Math.min(width * 0.54, 260));
-  // jarak antarkartu mengikuti referensi: celah ±9% lebar layar antara kartu tengah dan titik terdekat
-  // kartu tetangga (yang sudah diputar & dimiringkan)
-  return { card, height: Math.round(card * 1.37), item: Math.round(card + width * 0.1) };
+export function carouselMetrics(width: number, screenHeight: number) {
+  const l = homeLayout(width, screenHeight);
+  return { card: l.card, height: l.posterHeight, item: l.item };
 }
 
 const posterOf = (c: Concert) => c.poster_url || c.banner_url || null;
@@ -95,10 +94,10 @@ function PosterCard({
           {
             width: w,
             height: h,
-            borderRadius: 18,
+            borderRadius: 22,
             shadowColor: '#000',
-            shadowOpacity: 0.22,
-            shadowRadius: 16,
+            shadowOpacity: 0.18,
+            shadowRadius: 18,
             shadowOffset: { width: 0, height: 10 },
             elevation: 10,
           },
@@ -108,13 +107,13 @@ function PosterCard({
           onPress={onPress}
           accessibilityRole="button"
           accessibilityLabel={concert.title}
-          className="flex-1 overflow-hidden rounded-[18px] border-[4px] border-background bg-background active:opacity-90">
+          className="flex-1 overflow-hidden rounded-[22px] border-[4px] border-background bg-background active:opacity-90">
           {uri ? (
             <Image
               source={{ uri }}
               contentFit="contain"
               transition={150}
-              style={{ flex: 1, borderRadius: 14 }}
+              style={{ flex: 1, borderRadius: 18 }}
               accessible={false}
               onLoad={(e) => {
                 const { width: iw, height: ih } = e.source;
@@ -122,7 +121,7 @@ function PosterCard({
               }}
             />
           ) : (
-            <View className="flex-1 overflow-hidden rounded-[14px]">
+            <View className="flex-1 overflow-hidden rounded-[18px]">
               <PosterFallback title={concert.title} size="lg" />
             </View>
           )}
@@ -147,8 +146,8 @@ export function PosterCarousel({
   onIndexChange: (index: number) => void;
   onOpen: (concert: Concert) => void;
 }) {
-  const { width } = useWindowDimensions();
-  const metrics = carouselMetrics(width);
+  const { width, height: screenHeight } = useWindowDimensions();
+  const metrics = carouselMetrics(width, screenHeight);
   const side = (width - metrics.item) / 2;
 
   const onScroll = useAnimatedScrollHandler((e) => {
@@ -172,7 +171,7 @@ export function PosterCarousel({
       disableIntervalMomentum
       scrollEventThrottle={16}
       onScroll={onScroll}
-      contentContainerStyle={{ paddingHorizontal: side, paddingVertical: 24 }}
+      contentContainerStyle={{ paddingHorizontal: side, paddingVertical: 16 }}
       style={{ flexGrow: 0 }}>
       {data.map((c, i) => (
         <PosterCard key={c.id} concert={c} index={i} x={x} metrics={metrics} onPress={() => onOpen(c)} />
@@ -189,19 +188,19 @@ export function CarouselDots({ count, index }: { count: number; index: number })
 
   return (
     <View
-      className="h-3 flex-row items-center justify-center gap-1.5"
+      className="h-3 flex-row items-center justify-center gap-[9px]"
       accessible
       accessibilityLabel={t('HomeStage.position', { index: index + 1, total: count })}>
       {Array.from({ length: size }, (_, k) => {
         const i = start + k;
         const active = i === index;
         const edge = (k === 0 && start > 0) || (k === size - 1 && start + size < count);
-        const dot = active ? 8 : edge ? 4 : 6;
+        const dot = active ? 10 : edge ? 5 : 8;
         return (
           <View
             key={i}
             style={{ width: dot, height: dot, borderRadius: dot / 2 }}
-            className={active ? 'bg-foreground' : 'bg-foreground/30'}
+            className={active ? 'bg-foreground' : 'bg-foreground/20'}
           />
         );
       })}
