@@ -1,7 +1,7 @@
 // Teks UI bahasa Indonesia. Kunci dan isi mengikuti wavy-next/src/messages/id.json bila ada padanannya.
 export const id = {
   Onboarding: {
-    skip: 'Lewati',
+    skip: 'Skip',
     next: 'Continue',
     signUp: 'Sign Up',
     logIn: 'Log In',
