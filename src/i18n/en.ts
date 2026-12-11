@@ -9,10 +9,10 @@ export const en: Messages = {
     start: 'Get started',
     progress: 'Step {step} of {total}',
     slide1: {
-      kicker: '01 · discover',
-      title: 'Your favorite gigs,\nin your hand.',
-      body: 'Search artists or concerts, filter by category, and see ticket sales status at a glance.',
-      search: 'Search concerts, artists...',
+      kicker: 'TRANSFER YOUR TICKETS',
+      title: 'Share the excitement,',
+      titleAccent: 'spread the joy.',
+      body: 'Now you can easily send your tickets to friends or family and enjoy every unforgettable moment together.',
     },
     slide2: {
       kicker: '02 · secure',
