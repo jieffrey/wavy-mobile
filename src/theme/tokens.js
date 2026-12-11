@@ -25,6 +25,8 @@ const light = {
   primary: '#FF5470',
   'primary-foreground': '#FFFFFF',
   'primary-glow': '#7C3AED',
+  // pink Wavy versi terang untuk teks di atas ilustrasi/latar pink (onboarding), di mana primary tenggelam
+  'primary-bright': '#FF8FCB',
   stage: '#10191D',
   success: '#047857',
   warning: '#B45309',

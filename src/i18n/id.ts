@@ -6,10 +6,10 @@ export const id = {
     start: 'Mulai',
     progress: 'Langkah {step} dari {total}',
     slide1: {
-      kicker: '01 · temukan',
-      title: 'Konser favoritmu,\nsatu genggaman.',
-      body: 'Cari artis atau konser, saring per kategori, dan lihat status penjualan tiketnya langsung.',
-      search: 'Cari konser, artis...',
+      kicker: 'TRANSFER YOUR TICKETS',
+      title: 'Share the excitement,',
+      titleAccent: 'spread the joy.',
+      body: 'Now you can easily send your tickets to friends or family and enjoy every unforgettable moment together.',
     },
     slide2: {
       kicker: '02 · amankan',
@@ -133,7 +133,8 @@ export const id = {
       emailRequired: 'Email wajib diisi',
       emailInvalid: 'Format email tidak valid',
       phoneRequired: 'Nomor WhatsApp wajib diisi',
-      phoneFormat: 'Nomor WhatsApp tidak valid. Gunakan nomor seluler Indonesia: 08xx, 628xx, atau +628xx (10–13 digit).',
+      phoneFormat:
+        'Nomor WhatsApp tidak valid. Gunakan nomor seluler Indonesia: 08xx, 628xx, atau +628xx (10–13 digit).',
       idNumber: 'NIK wajib diisi',
       idNumberFormat: 'NIK harus tepat 16 digit angka',
       dobRequired: 'Tanggal lahir wajib diisi',
