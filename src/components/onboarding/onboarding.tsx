@@ -23,7 +23,7 @@ import { colors } from '@/theme/tokens';
 // Onboarding pertama kali buka app. Alur & perilaku mengikuti SWMS: 3 slide geser, segmen progres,
 // "Lewati" di kanan atas (kecuali slide terakhir), tombol besar "Lanjut" → "Mulai" (ke login).
 // Slide 1 & 2 = ilustrasi penuh layar (assets/images/onboarding/onboarding-N.png, cover + tengah, ikut bergeser
-// bersama slidenya) dengan teks rata tengah di atasnya: slide 1 di bawah ilustrasi, slide 2 di tengah layar.
+// bersama slidenya) dengan teks rata tengah di bagian bawah ilustrasi (area gelombang).
 // Slide 3 = latar login web (login-otp.png), sama dengan splash, tidak ikut bergeser, dengan komposisi UI di tengah.
 
 /** Teks slide; fungsi supaya dibaca saat render (ikut bahasa aktif). */
@@ -43,11 +43,9 @@ type Slide = {
 } & (
   | {
       illustration: ImageSource | number;
-      /** posisi teks: di bawah ilustrasi (area gelombang) atau di tengah layar */
-      placement: 'bottom' | 'center';
       Composition?: undefined;
     }
-  | { illustration?: undefined; placement?: undefined; Composition: ComponentType<{ active: boolean }> }
+  | { illustration?: undefined; Composition: ComponentType<{ active: boolean }> }
 );
 
 // Semua slide berada di atas latar berwarna (ilustrasi atau LoginBackdrop pink), jadi teks, segmen progres,
@@ -56,7 +54,6 @@ const SLIDES: Slide[] = [
   {
     key: 'slide1',
     illustration: require('../../../assets/images/onboarding/onboarding-1.png'),
-    placement: 'bottom',
     copy: () => ({
       kicker: t('Onboarding.slide1.kicker'),
       title: t('Onboarding.slide1.title'),
@@ -67,7 +64,6 @@ const SLIDES: Slide[] = [
   {
     key: 'slide2',
     illustration: require('../../../assets/images/onboarding/onboarding-2.png'),
-    placement: 'center',
     copy: () => ({ title: t('Onboarding.slide2.title'), body: t('Onboarding.slide2.body') }),
     next: () => t('Onboarding.slide2.next'),
   },
@@ -188,12 +184,8 @@ export function Onboarding({ onSkip, onStart }: { onSkip: () => void; onStart: (
                   ) : null}
 
                   {illustration ? (
-                    // bottom: di bawah ilustrasi (area gelombang), di bawah wajah tokoh & tiket; center: tengah layar
-                    <View
-                      className={cn(
-                        'items-center gap-3 px-2',
-                        slide.placement === 'center' ? 'flex-1 justify-center' : 'mt-auto pb-3'
-                      )}>
+                    // teks di bagian bawah ilustrasi (area gelombang), di bawah wajah tokoh & tiket
+                    <View className="mt-auto items-center gap-3 px-2 pb-3">
                       {art.kicker ? (
                         <Text variant="label" style={ON_ART_SHADOW} className={cn('text-center text-[11px]', MUTED)}>
                           {art.kicker}
