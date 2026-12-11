@@ -19,7 +19,9 @@ import type { Concert } from '@/types/api';
 
 export function carouselMetrics(width: number) {
   const card = Math.round(Math.min(width * 0.54, 260));
-  return { card, height: Math.round(card * 1.34), item: Math.round(card + width * 0.08) };
+  // jarak antarkartu mengikuti referensi: celah ±9% lebar layar antara kartu tengah dan titik terdekat
+  // kartu tetangga (yang sudah diputar & dimiringkan)
+  return { card, height: Math.round(card * 1.34), item: Math.round(card + width * 0.1) };
 }
 
 const posterOf = (c: Concert) => c.poster_url || c.banner_url || null;
@@ -67,8 +69,6 @@ function PosterCard({
     return {
       transform: [
         { perspective: 900 },
-        // tetangga ditarik sedikit ke tengah supaya mengintip di tepi layar
-        { translateX: interpolate(x.value, input, [-item * 0.18, 0, item * 0.18], Extrapolation.CLAMP) },
         // menghadap ke tengah: sisi yang dekat kartu tengah tetap tinggi, sisi luar menjauh
         { rotateY: `${interpolate(x.value, input, [50, 0, -50], Extrapolation.CLAMP)}deg` },
         // miring di bidang layar, ujung atas condong ke tengah (kanan berlawanan jarum jam, kiri searah);

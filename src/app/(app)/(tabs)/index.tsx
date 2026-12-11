@@ -114,7 +114,7 @@ function Skeleton() {
       <View className="flex-row items-center">
         <View style={{ width: card, height }} className="rounded-2xl bg-muted" />
         <View
-          style={{ width: card * 0.45, height: height * 0.86, marginLeft: 16, transform: [{ perspective: 600 }, { rotateY: '50deg' }, { rotateZ: '-18deg' }] }}
+          style={{ width: card * 0.45, height: height * 0.86, marginLeft: width * 0.12, transform: [{ perspective: 600 }, { rotateY: '50deg' }, { rotateZ: '-18deg' }] }}
           className="rounded-2xl bg-muted"
         />
       </View>
