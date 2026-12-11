@@ -3,7 +3,8 @@ export const id = {
   Onboarding: {
     skip: 'Lewati',
     next: 'Lanjut',
-    start: 'Mulai',
+    signUp: 'Sign Up',
+    logIn: 'Log In',
     progress: 'Langkah {step} dari {total}',
     slide1: {
       kicker: 'TRANSFER YOUR TICKETS',
@@ -17,11 +18,9 @@ export const id = {
       next: 'Continue',
     },
     slide3: {
-      kicker: '03 · masuk',
-      title: 'Tunjukkan QR,\nlangsung masuk.',
-      body: 'E-tiket resmi tersimpan di HP-mu. Satu QR untuk satu kali scan di gate.',
-      valid: 'Valid',
-      gate: 'Akses gate',
+      kicker: 'EASY CONCERT ENTRY',
+      title: 'Show Your QR,\nEnjoy the Show!',
+      body: 'Get your ticket ready and scan your QR code to enter the concert.',
     },
   },
   Auth: {
