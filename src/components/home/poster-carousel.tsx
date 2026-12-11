@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Extrapolation,
@@ -21,7 +22,7 @@ export function carouselMetrics(width: number) {
   const card = Math.round(Math.min(width * 0.54, 260));
   // jarak antarkartu mengikuti referensi: celah ±9% lebar layar antara kartu tengah dan titik terdekat
   // kartu tetangga (yang sudah diputar & dimiringkan)
-  return { card, height: Math.round(card * 1.34), item: Math.round(card + width * 0.1) };
+  return { card, height: Math.round(card * 1.37), item: Math.round(card + width * 0.1) };
 }
 
 const posterOf = (c: Concert) => c.poster_url || c.banner_url || null;
@@ -79,26 +80,51 @@ function PosterCard({
     };
   });
   const uri = posterOf(concert);
+  // Rasio asli poster (lebar/tinggi) dari gambar yang termuat; sebelum termuat pakai rasio kotak standar.
+  // Kartu dipas ke dalam kotak card x height tanpa memotong: poster tegak memakai tinggi penuh,
+  // poster lebar/kotak memakai lebar penuh dan lebih pendek.
+  const [ratio, setRatio] = useState(card / height);
+  const boxRatio = card / height;
+  const w = ratio >= boxRatio ? card : Math.round(height * ratio);
+  const h = ratio >= boxRatio ? Math.round(card / ratio) : height;
 
   return (
-    <View style={{ width: item, alignItems: 'center' }}>
-      <Animated.View style={[{ width: card, height }, style]}>
+    <View style={{ width: item, height, alignItems: 'center', justifyContent: 'center' }}>
+      <Animated.View
+        style={[
+          {
+            width: w,
+            height: h,
+            borderRadius: 18,
+            shadowColor: '#000',
+            shadowOpacity: 0.22,
+            shadowRadius: 16,
+            shadowOffset: { width: 0, height: 10 },
+            elevation: 10,
+          },
+          style,
+        ]}>
         <Pressable
           onPress={onPress}
           accessibilityRole="button"
           accessibilityLabel={concert.title}
-          className="flex-1 overflow-hidden rounded-2xl border-[3px] border-background bg-muted active:opacity-90"
-          style={{
-            shadowColor: '#000',
-            shadowOpacity: 0.25,
-            shadowRadius: 14,
-            shadowOffset: { width: 0, height: 8 },
-            elevation: 10,
-          }}>
+          className="flex-1 overflow-hidden rounded-[18px] border-[4px] border-background bg-background active:opacity-90">
           {uri ? (
-            <Image source={{ uri }} contentFit="cover" transition={150} style={{ flex: 1 }} accessible={false} />
+            <Image
+              source={{ uri }}
+              contentFit="contain"
+              transition={150}
+              style={{ flex: 1, borderRadius: 14 }}
+              accessible={false}
+              onLoad={(e) => {
+                const { width: iw, height: ih } = e.source;
+                if (iw > 0 && ih > 0) setRatio(iw / ih);
+              }}
+            />
           ) : (
-            <PosterFallback title={concert.title} size="lg" />
+            <View className="flex-1 overflow-hidden rounded-[14px]">
+              <PosterFallback title={concert.title} size="lg" />
+            </View>
           )}
         </Pressable>
       </Animated.View>
@@ -163,19 +189,19 @@ export function CarouselDots({ count, index }: { count: number; index: number })
 
   return (
     <View
-      className="h-3 flex-row items-center justify-center gap-1"
+      className="h-3 flex-row items-center justify-center gap-1.5"
       accessible
       accessibilityLabel={t('HomeStage.position', { index: index + 1, total: count })}>
       {Array.from({ length: size }, (_, k) => {
         const i = start + k;
         const active = i === index;
         const edge = (k === 0 && start > 0) || (k === size - 1 && start + size < count);
-        const dot = active ? 7 : edge ? 3.5 : 5;
+        const dot = active ? 8 : edge ? 4 : 6;
         return (
           <View
             key={i}
             style={{ width: dot, height: dot, borderRadius: dot / 2 }}
-            className={active ? 'bg-foreground/70' : 'bg-foreground/25'}
+            className={active ? 'bg-foreground' : 'bg-foreground/30'}
           />
         );
       })}
