@@ -163,19 +163,19 @@ export function CarouselDots({ count, index }: { count: number; index: number })
 
   return (
     <View
-      className="h-3 flex-row items-center justify-center gap-1.5"
+      className="h-3 flex-row items-center justify-center gap-1"
       accessible
       accessibilityLabel={t('HomeStage.position', { index: index + 1, total: count })}>
       {Array.from({ length: size }, (_, k) => {
         const i = start + k;
         const active = i === index;
         const edge = (k === 0 && start > 0) || (k === size - 1 && start + size < count);
-        const dot = active ? 8 : edge ? 4 : 6;
+        const dot = active ? 7 : edge ? 3.5 : 5;
         return (
           <View
             key={i}
             style={{ width: dot, height: dot, borderRadius: dot / 2 }}
-            className={active ? 'bg-background' : 'bg-background/60'}
+            className={active ? 'bg-foreground/70' : 'bg-foreground/25'}
           />
         );
       })}

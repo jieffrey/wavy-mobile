@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { CalendarPlus, Menu, SquareArrowOutUpRight, Ticket } from 'lucide-react-native';
+import { CalendarPlus, SquareArrowOutUpRight, Ticket } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { WavyLogo } from '@/components/brand/wavy-logo';
 import { HomeMenu } from '@/components/home/home-menu';
 import { CarouselBackdrop, CarouselDots, carouselMetrics, PosterCarousel } from '@/components/home/poster-carousel';
+import { MenuIcon } from '@/components/ui/menu-icon';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { useApiResource } from '@/hooks/use-api-resource';
@@ -35,24 +36,21 @@ const MAX_ITEMS = 10;
 
 const openConcert = (c: Concert) => router.push({ pathname: '/concerts/[id]', params: { id: String(c.id) } });
 
-function Header({ onMenu, light }: { onMenu: () => void; light: boolean }) {
-  const tint = light ? colors['primary-foreground'] : colors.foreground;
+function Header({ onMenu }: { onMenu: () => void }) {
+  const tint = colors.foreground;
   return (
-    <View className="flex-row items-center justify-between px-4 pb-2 pt-1">
+    <View className="h-14 flex-row items-center justify-between px-3">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('HomeStage.menu')}
         onPress={onMenu}
         hitSlop={8}
         className="h-11 w-11 items-center justify-center rounded-full active:opacity-60">
-        <Menu color={tint} size={22} />
+        <MenuIcon color={tint} size={26} />
       </Pressable>
       <View className="flex-row items-center gap-1.5" accessible accessibilityRole="header" accessibilityLabel="Wavy">
-        <WavyLogo size={26} color={tint} />
-        <Text
-          variant="display"
-          className="text-xl uppercase tracking-[2px]"
-          style={{ color: tint, textShadowColor: light ? overlay.scrim : 'transparent', textShadowRadius: 8 }}>
+        <WavyLogo size={30} color={colors['primary-glow']} />
+        <Text variant="display" className="text-[22px] leading-7 tracking-tight text-foreground">
           Wavy
         </Text>
       </View>
@@ -62,7 +60,7 @@ function Header({ onMenu, light }: { onMenu: () => void; light: boolean }) {
         onPress={() => router.navigate('/tickets')}
         hitSlop={8}
         className="h-11 w-11 items-center justify-center rounded-full active:opacity-60">
-        <Ticket color={tint} size={22} />
+        <Ticket color={tint} size={22} strokeWidth={1.8} />
       </Pressable>
     </View>
   );
@@ -77,10 +75,10 @@ function InfoPill({ concert }: { concert: Concert }) {
       <Pressable
         accessibilityRole="button"
         onPress={() => openConcert(concert)}
-        className="flex-row items-center gap-2 rounded-xl bg-background/80 px-4 py-3 active:opacity-80">
-        <Text className="text-sm text-foreground">{t('HomeStage.startsIn')}</Text>
-        <Text className="font-sans-semibold text-sm text-info">{t('HomeStage.countdown', { d, h, m })}</Text>
-        <CalendarPlus color={colors.info} size={18} />
+        className="max-w-full flex-row items-center gap-1.5 rounded-[10px] bg-background/75 px-3.5 py-2.5 active:opacity-80">
+        <Text className="text-[13px] text-foreground">{t('HomeStage.startsIn')}</Text>
+        <Text className="font-sans-semibold text-[13px] text-info">{t('HomeStage.countdown', { d, h, m })}</Text>
+        <CalendarPlus color={colors.info} size={17} />
       </Pressable>
     );
   }
@@ -88,10 +86,10 @@ function InfoPill({ concert }: { concert: Concert }) {
     <Pressable
       accessibilityRole="link"
       onPress={() => openConcert(concert)}
-      className="flex-row items-center gap-2 rounded-xl bg-background/80 px-4 py-3 active:opacity-80">
-      <Text className="text-sm text-foreground">{t('HomeStage.newEvent')}</Text>
-      <Text className="font-sans-semibold text-sm text-info">{t('HomeStage.viewInfo')}</Text>
-      <SquareArrowOutUpRight color={colors.info} size={17} />
+      className="max-w-full flex-row items-center gap-1.5 rounded-[10px] bg-background/75 px-3.5 py-2.5 active:opacity-80">
+      <Text className="text-[13px] text-foreground">{t('HomeStage.newEvent')}</Text>
+      <Text className="font-sans-semibold text-[13px] text-info">{t('HomeStage.viewInfo')}</Text>
+      <SquareArrowOutUpRight color={colors.info} size={16} />
     </Pressable>
   );
 }
@@ -147,17 +145,12 @@ export default function HomeScreen() {
 
   return (
     <View className="flex-1 bg-surface">
-      <StatusBar style={showStage ? 'light' : 'dark'} />
+      <StatusBar style="dark" />
       {showStage ? (
         <>
           <CarouselBackdrop data={data} x={x} item={item} />
-          {/* lapisan terang supaya teks gelap terbaca, gelap tipis di atas untuk logo & status bar */}
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: `${colors.background}59` }]} pointerEvents="none" />
-          <LinearGradient
-            colors={[overlay.scrim, overlay.clear]}
-            style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 160 }}
-            pointerEvents="none"
-          />
+          {/* lapisan putih: latar abu-abu terang dengan warna poster yang samar (seperti referensi) */}
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: `${colors.background}8C` }]} pointerEvents="none" />
           <LinearGradient
             colors={[overlay.clear, `${colors.background}CC`]}
             style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '45%' }}
@@ -167,7 +160,7 @@ export default function HomeScreen() {
       ) : null}
 
       <SafeAreaView edges={['top', 'bottom']} className="flex-1">
-        <Header onMenu={() => setMenuOpen(true)} light={showStage} />
+        <Header onMenu={() => setMenuOpen(true)} />
 
         {loading ? (
           <Skeleton />
@@ -179,21 +172,21 @@ export default function HomeScreen() {
           <View className="flex-1 pb-4">
             <View className="flex-1 justify-center">
               <PosterCarousel data={data} x={x} onIndexChange={setIndex} onOpen={openConcert} />
-              <Animated.View key={active.id} entering={FadeIn.duration(200).reduceMotion(ReduceMotion.System)} className="mt-2 px-8">
+              <Animated.View key={active.id} entering={FadeIn.duration(200).reduceMotion(ReduceMotion.System)} className="mt-4 px-6">
                 <Text
                   variant="display"
                   numberOfLines={2}
-                  className="text-center font-display-semibold text-xl leading-8 tracking-normal">
+                  className="text-center font-display-medium text-[19px] leading-7 tracking-normal">
                   {active.title}
                 </Text>
               </Animated.View>
-              <View className="mt-6">
+              <View className="mt-10">
                 <CarouselDots count={data.length} index={index} />
               </View>
             </View>
 
-            <View className="items-center gap-3 pb-6">
-              <Text className="text-sm text-muted-foreground">{t('HomeStage.tapHint')}</Text>
+            <View className="items-center gap-3 px-4 pb-4">
+              <Text className="text-[13px] text-muted-foreground">{t('HomeStage.tapHint')}</Text>
               <InfoPill key={active.id} concert={active} />
             </View>
           </View>
