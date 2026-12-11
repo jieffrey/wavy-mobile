@@ -17,7 +17,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { WavyLogo } from '@/components/brand/wavy-logo';
 import { HomeMenu } from '@/components/home/home-menu';
 import { CarouselBackdrop, CarouselDots, carouselMetrics, PosterCarousel } from '@/components/home/poster-carousel';
-import { TAB_BAR_SPACE } from '@/components/navigation/floating-tab-bar';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { useApiResource } from '@/hooks/use-api-resource';
@@ -31,7 +30,7 @@ import type { Concert, HomepageResponse } from '@/types/api';
 // Beranda (tamu & customer): carousel poster event pilihan dengan latar blur poster aktif, judul event,
 // indikator posisi, "Tap the banner..." dan pil hitung mundur ke jam mulai event yang sedang aktif
 // (berganti tiap banner digeser). Event yang sudah mulai / tanpa tanggal: pil "event baru".
-// Ketuk poster = buka detail event.
+// Ketuk poster = buka detail event. Tanpa tab bar (seperti referensi): navigasi lewat menu ☰ & ikon tiket.
 const MAX_ITEMS = 10;
 
 const openConcert = (c: Concert) => router.push({ pathname: '/concerts/[id]', params: { id: String(c.id) } });
@@ -78,10 +77,10 @@ function InfoPill({ concert }: { concert: Concert }) {
       <Pressable
         accessibilityRole="button"
         onPress={() => openConcert(concert)}
-        className="flex-row items-center gap-1.5 rounded-xl bg-background/80 px-3 py-2.5 active:opacity-80">
-        <Text className="text-xs text-foreground">{t('HomeStage.startsIn')}</Text>
-        <Text className="font-sans-semibold text-xs text-info">{t('HomeStage.countdown', { d, h, m })}</Text>
-        <CalendarPlus color={colors.info} size={16} />
+        className="flex-row items-center gap-2 rounded-xl bg-background/80 px-4 py-3 active:opacity-80">
+        <Text className="text-sm text-foreground">{t('HomeStage.startsIn')}</Text>
+        <Text className="font-sans-semibold text-sm text-info">{t('HomeStage.countdown', { d, h, m })}</Text>
+        <CalendarPlus color={colors.info} size={18} />
       </Pressable>
     );
   }
@@ -89,10 +88,10 @@ function InfoPill({ concert }: { concert: Concert }) {
     <Pressable
       accessibilityRole="link"
       onPress={() => openConcert(concert)}
-      className="flex-row items-center gap-1.5 rounded-xl bg-background/80 px-3 py-2.5 active:opacity-80">
-      <Text className="text-xs text-foreground">{t('HomeStage.newEvent')}</Text>
-      <Text className="font-sans-semibold text-xs text-info">{t('HomeStage.viewInfo')}</Text>
-      <SquareArrowOutUpRight color={colors.info} size={15} />
+      className="flex-row items-center gap-2 rounded-xl bg-background/80 px-4 py-3 active:opacity-80">
+      <Text className="text-sm text-foreground">{t('HomeStage.newEvent')}</Text>
+      <Text className="font-sans-semibold text-sm text-info">{t('HomeStage.viewInfo')}</Text>
+      <SquareArrowOutUpRight color={colors.info} size={17} />
     </Pressable>
   );
 }
@@ -167,7 +166,7 @@ export default function HomeScreen() {
         </>
       ) : null}
 
-      <SafeAreaView edges={['top']} className="flex-1">
+      <SafeAreaView edges={['top', 'bottom']} className="flex-1">
         <Header onMenu={() => setMenuOpen(true)} light={showStage} />
 
         {loading ? (
@@ -177,14 +176,14 @@ export default function HomeScreen() {
         ) : data.length === 0 || !active ? (
           <EmptyState title={t('HomeStage.empty')} description={t('HomeStage.emptyBody')} />
         ) : (
-          <View className="flex-1" style={{ paddingBottom: TAB_BAR_SPACE }}>
+          <View className="flex-1 pb-4">
             <View className="flex-1 justify-center">
               <PosterCarousel data={data} x={x} onIndexChange={setIndex} onOpen={openConcert} />
               <Animated.View key={active.id} entering={FadeIn.duration(200).reduceMotion(ReduceMotion.System)} className="mt-2 px-8">
                 <Text
                   variant="display"
                   numberOfLines={2}
-                  className="text-center font-display-semibold text-lg leading-7 tracking-normal">
+                  className="text-center font-display-semibold text-xl leading-8 tracking-normal">
                   {active.title}
                 </Text>
               </Animated.View>
@@ -194,7 +193,7 @@ export default function HomeScreen() {
             </View>
 
             <View className="items-center gap-3 pb-6">
-              <Text className="text-[11px] text-muted-foreground">{t('HomeStage.tapHint')}</Text>
+              <Text className="text-sm text-muted-foreground">{t('HomeStage.tapHint')}</Text>
               <InfoPill key={active.id} concert={active} />
             </View>
           </View>

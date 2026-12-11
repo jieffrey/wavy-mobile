@@ -23,6 +23,8 @@ export const TAB_BAR_SPACE = 96;
 export function FloatingTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const active = state.routes[state.index]?.name;
+  // Beranda tampil penuh tanpa tab bar (navigasi lewat menu ☰ dan ikon tiket di header)
+  if (active === 'index') return null;
 
   return (
     <View
