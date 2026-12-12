@@ -90,7 +90,7 @@ function InfoPill({ concert, layout }: { concert: Concert; layout: HomeLayout })
     <Pressable
       accessibilityRole={counting ? 'button' : 'link'}
       onPress={() => openConcert(concert)}
-      className="max-w-full flex-row items-center justify-center gap-1.5 rounded-[10px] bg-background/75 px-3 active:opacity-80"
+      className="max-w-full flex-row items-center justify-center gap-1.5 rounded-[10px] border border-background/60 bg-background/40 px-3 active:opacity-80"
       style={{ height: layout.pillHeight }}>
       <Text numberOfLines={1} className="shrink text-foreground" style={text}>
         {counting ? t('HomeStage.startsIn') : t('HomeStage.newEvent')}
@@ -165,8 +165,9 @@ export default function HomeScreen() {
           <CarouselBackdrop data={data} x={x} item={layout.item} />
           {/* seperti referensi: poster aktif di-blur lalu diputihkan jadi abu-abu terang, makin terang ke bawah */}
           <View style={[StyleSheet.absoluteFill, { backgroundColor: `${colors.background}73` }]} pointerEvents="none" />
+          {/* LOKET: warna poster tetap terasa sampai bawah layar (tidak memutih) */}
           <LinearGradient
-            colors={[`${colors.background}00`, `${colors.background}CC`]}
+            colors={[`${colors.background}00`, `${colors.background}59`]}
             locations={[0.45, 1]}
             style={StyleSheet.absoluteFill}
             pointerEvents="none"
@@ -214,9 +215,10 @@ export default function HomeScreen() {
               style={{
                 marginTop: layout.gapBase,
                 paddingBottom: insets.bottom + 16,
-                backgroundColor: `${colors.background}47`,
+                // kaca sedikit lebih gelap dari latar, tepi atas garis terang tipis (seperti LOKET)
+                backgroundColor: `${colors.foreground}0A`,
                 borderTopWidth: StyleSheet.hairlineWidth,
-                borderTopColor: `${colors.background}8C`,
+                borderTopColor: `${colors.background}80`,
               }}>
               <CarouselBase width={layout.card} height={layout.baseHeight} />
               <View className="items-center px-4" style={{ marginTop: layout.gapHint, gap: layout.gapPill }}>

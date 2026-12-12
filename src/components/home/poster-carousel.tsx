@@ -258,7 +258,7 @@ export function CarouselBase({ width, height }: { width: number; height: number 
         height,
         borderBottomLeftRadius: Math.round(height * 0.7),
         borderBottomRightRadius: Math.round(height * 0.7),
-        backgroundColor: `${colors.foreground}17`,
+        backgroundColor: `${colors.foreground}1C`,
       }}
     />
   );
