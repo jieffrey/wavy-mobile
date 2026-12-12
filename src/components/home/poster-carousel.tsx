@@ -8,6 +8,7 @@ import Animated, {
   useAnimatedStyle,
   type SharedValue,
 } from 'react-native-reanimated';
+import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { PosterFallback } from '@/components/ui/event-poster';
@@ -188,15 +189,19 @@ function Dot({ i, count, x, item, layout }: { i: number; count: number; x: Share
     const p = item > 0 ? x.value / item : 0;
     const near = Math.max(0, 1 - Math.abs(p - i)); // 1 = titik aktif
     let size = layout.dotInactive + (layout.dotActive - layout.dotInactive) * near;
-    let opacity = 0.5 + 0.5 * near;
+    let opacity = 0.45 + 0.55 * near;
     if (count > VISIBLE_DOTS) {
       const half = (VISIBLE_DOTS - 1) / 2;
       const center = Math.min(Math.max(p, half), count - 1 - half);
       const d = Math.abs(i - center);
       // titik di tepi jendela mengecil, di luar jendela hilang
-      const edge = interpolate(d, [half - 0.5, half, half + 0.6], [1, 0.55, 0], Extrapolation.CLAMP);
-      size *= edge;
-      opacity *= edge;
+      // hanya mengecil bila masih ada titik lain di baliknya (titik pertama/terakhir tetap utuh), dan titik
+      // aktif tidak pernah ikut mengecil
+      const more = i < center ? i > 0 : i < count - 1;
+      const edge = more ? interpolate(d, [half - 0.5, half, half + 0.6], [1, 0.55, 0], Extrapolation.CLAMP) : 1;
+      const keep = Math.max(edge, near);
+      size *= keep;
+      opacity *= keep;
     }
     return { width: size, height: size, borderRadius: size / 2, opacity };
   });
@@ -235,7 +240,7 @@ export function CarouselDots({
       style={{ width: shown * pitch, height: layout.dotActive + 4 }}
       accessible
       accessibilityLabel={t('HomeStage.position', { index: index + 1, total: count })}>
-      <Animated.View className="h-full flex-row items-center" style={strip}>
+      <Animated.View style={[{ height: '100%', flexDirection: 'row', alignItems: 'center' }, strip]}>
         {Array.from({ length: count }, (_, i) => (
           <Dot key={i} i={i} count={count} x={x} item={item} layout={layout} />
         ))}
@@ -245,21 +250,49 @@ export function CarouselDots({
 }
 
 /**
- * Kantong di tepi atas panel bawah (seperti LOKET): selebar poster, menempel di tepi atas panel, lebih gelap
- * dari panel, sudut bawah membulat, tanpa garis tepi.
+ * Bayangan lonjong di tepi atas panel bawah (seperti LOKET): paling gelap tepat di tengah tepi panel, memudar
+ * ke atas dan ke samping, jadi area titik indikator tampak seperti panggung yang melengkung. Dipasang absolut
+ * dengan pusat di tepi atas panel; separuh bawahnya tetap terasa samar di balik panel.
  */
-export function CarouselBase({ width, height }: { width: number; height: number }) {
+export function CarouselStageShadow({ width, height }: { width: number; height: number }) {
   return (
-    <View
-      pointerEvents="none"
-      className="self-center"
-      style={{
-        width,
-        height,
-        borderBottomLeftRadius: Math.round(height * 0.7),
-        borderBottomRightRadius: Math.round(height * 0.7),
-        backgroundColor: `${colors.foreground}1C`,
-      }}
-    />
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: -height, height: height * 2 }}>
+      <Svg width={width} height={height * 2}>
+        <Defs>
+          {/* bbox: lingkaran gradien ikut melebar mengikuti persegi panjang, jadi bentuknya lonjong */}
+          <RadialGradient id="stage-shadow" cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor={colors.foreground} stopOpacity={0.16} />
+            <Stop offset="0.55" stopColor={colors.foreground} stopOpacity={0.07} />
+            <Stop offset="1" stopColor={colors.foreground} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect x={-width * 0.28} y={0} width={width * 1.56} height={height * 2} fill="url(#stage-shadow)" />
+      </Svg>
+    </View>
+  );
+}
+
+/** Warna kaca panel bawah: lebih terang dari panggung di atasnya, tanpa garis tepi (seperti LOKET). */
+export const PANEL_FILL = colors.background;
+export const PANEL_OPACITY = 0.2;
+
+/**
+ * Baris teratas panel bawah: kaca terang selebar layar dengan lekukan (kantong) selebar poster di tengah.
+ * Kantong tidak diisi kaca, jadi warnanya sama dengan panggung di atasnya, seolah panggung menjulur ke bawah;
+ * sudut bawah kantong membulat. Di bawah baris ini panel diteruskan oleh View berwarna sama.
+ */
+export function CarouselPanelTop({ width, notch, height }: { width: number; notch: number; height: number }) {
+  const r = Math.min(Math.round(height * 0.7), height);
+  const l = Math.round((width - notch) / 2);
+  const rr = l + notch;
+  // kaca = seluruh baris dikurangi kantong (aturan evenodd)
+  const d = [
+    `M0 0 H${width} V${height} H0 Z`,
+    `M${l} 0 H${rr} V${height - r} Q${rr} ${height} ${rr - r} ${height} H${l + r} Q${l} ${height} ${l} ${height - r} Z`,
+  ].join(' ');
+  return (
+    <Svg width={width} height={height} pointerEvents="none">
+      <Path d={d} fill={PANEL_FILL} fillOpacity={PANEL_OPACITY} fillRule="evenodd" />
+    </Svg>
   );
 }

@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { CalendarPlus, SquareArrowOutUpRight, Ticket } from 'lucide-react-native';
@@ -16,7 +15,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { HomeMenu } from '@/components/home/home-menu';
 import { AnimatedWordmark } from '@/components/home/animated-wordmark';
-import { CarouselBackdrop, CarouselBase, CarouselDots, carouselMetrics, PosterCarousel } from '@/components/home/poster-carousel';
+import { CarouselBackdrop, CarouselDots, carouselMetrics, CarouselPanelTop, CarouselStageShadow, PANEL_FILL, PANEL_OPACITY, PosterCarousel } from '@/components/home/poster-carousel';
 import { MenuIcon } from '@/components/ui/menu-icon';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
@@ -165,13 +164,6 @@ export default function HomeScreen() {
           <CarouselBackdrop data={data} x={x} item={layout.item} />
           {/* seperti referensi: poster aktif di-blur lalu diputihkan jadi abu-abu terang, makin terang ke bawah */}
           <View style={[StyleSheet.absoluteFill, { backgroundColor: `${colors.background}73` }]} pointerEvents="none" />
-          {/* LOKET: warna poster tetap terasa sampai bawah layar (tidak memutih) */}
-          <LinearGradient
-            colors={[`${colors.background}00`, `${colors.background}59`]}
-            locations={[0.45, 1]}
-            style={StyleSheet.absoluteFill}
-            pointerEvents="none"
-          />
         </>
       ) : null}
 
@@ -208,19 +200,13 @@ export default function HomeScreen() {
             <View style={{ marginTop: layout.gapDots }}>
               <CarouselDots count={data.length} index={index} x={x} item={layout.item} layout={layout} />
             </View>
-            {/* Panel bawah selebar layar seperti LOKET: tepi atasnya tepat di bawah indikator, kantong gelap selebar
-                poster menggantung di tepi itu, petunjuk & pil di dalam panel sampai bawah layar. */}
-            <View
-              className="flex-1"
-              style={{
-                marginTop: layout.gapBase,
-                paddingBottom: insets.bottom + 16,
-                // kaca sedikit lebih gelap dari latar, tepi atas garis terang tipis (seperti LOKET)
-                backgroundColor: `${colors.foreground}0A`,
-                borderTopWidth: StyleSheet.hairlineWidth,
-                borderTopColor: `${colors.background}80`,
-              }}>
-              <CarouselBase width={layout.card} height={layout.baseHeight} />
+            {/* Panel bawah selebar layar seperti LOKET: tepi atas tegas tepat di bawah indikator, kaca lebih terang
+                dari panggung, kantong selebar poster menjulur dari panggung, bayangan lonjong di sekitar indikator.
+                Petunjuk & pil di dalam panel sampai bawah layar. */}
+            <View className="flex-1" style={{ marginTop: layout.gapBase, paddingBottom: insets.bottom + 16 }}>
+              <CarouselStageShadow width={width} height={layout.shadowHeight} />
+              <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: layout.baseHeight, bottom: 0, backgroundColor: PANEL_FILL, opacity: PANEL_OPACITY }} />
+              <CarouselPanelTop width={width} notch={layout.card} height={layout.baseHeight} />
               <View className="items-center px-4" style={{ marginTop: layout.gapHint, gap: layout.gapPill }}>
                 <Text className="text-center text-muted-foreground" style={{ fontSize: layout.hintSize, lineHeight: Math.round(layout.hintSize * 1.4) }}>
                   {t('HomeStage.tapHint')}

@@ -22,6 +22,8 @@ export interface HomeLayout {
   gapBase: number;
   /** tinggi kotak dasar di bawah indikator (22) */
   baseHeight: number;
+  /** Tinggi separuh bayangan lonjong di tepi atas panel bawah. */
+  shadowHeight: number;
   /** kotak dasar → petunjuk (38) */
   gapHint: number;
   /** petunjuk → pil (15) */
@@ -55,6 +57,7 @@ export function homeLayout(width: number, height: number): HomeLayout {
     gapDots: Math.round(clamp(16, 48 * v, 64)),
     gapBase: Math.round(clamp(10, 16 * v, 20)),
     baseHeight: Math.round(22 * v),
+    shadowHeight: Math.round(clamp(48, 80 * v, 96)),
     gapHint: Math.round(clamp(20, 38 * v, 52)),
     gapPill: Math.round(clamp(8, 15 * v, 18)),
     titleSize,
