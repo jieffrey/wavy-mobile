@@ -12,7 +12,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HomeMenu } from '@/components/home/home-menu';
 import { AnimatedWordmark } from '@/components/home/animated-wordmark';
@@ -155,6 +155,7 @@ export default function HomeScreen() {
   const error = featured.error || (needFallback ? all.error : null);
   const active = data[Math.min(index, data.length - 1)];
   const showStage = !loading && !error && data.length > 0;
+  const insets = useSafeAreaInsets();
 
   return (
     <View className="flex-1 bg-surface">
@@ -173,7 +174,8 @@ export default function HomeScreen() {
         </>
       ) : null}
 
-      <SafeAreaView edges={['top', 'bottom']} className="flex-1">
+      {/* bawah tidak diberi safe area: panel bawah (seperti LOKET) menyentuh tepi layar, padding-nya sendiri */}
+      <SafeAreaView edges={showStage ? ['top'] : ['top', 'bottom']} className="flex-1">
         <Header onMenu={() => setMenuOpen(true)} light={showStage} />
 
         {loading ? (
@@ -185,7 +187,7 @@ export default function HomeScreen() {
         ) : (
           // Susunan & jarak dari video referensi (lib/home-layout.ts): poster → judul (2 baris dicadangkan
           // supaya posisi bawah tidak melompat) → indikator → petunjuk → pil. Di HP sangat pendek bisa di-scroll.
-          <ScrollView bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 12 }}>
+          <ScrollView bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
             <View style={{ marginTop: layout.gapTop }}>
               <PosterCarousel data={data} x={x} onIndexChange={setIndex} onOpen={openConcert} />
             </View>
@@ -205,14 +207,24 @@ export default function HomeScreen() {
             <View style={{ marginTop: layout.gapDots }}>
               <CarouselDots count={data.length} index={index} x={x} item={layout.item} layout={layout} />
             </View>
-            <View style={{ marginTop: layout.gapBase }}>
+            {/* Panel bawah selebar layar seperti LOKET: tepi atasnya tepat di bawah indikator, kantong gelap selebar
+                poster menggantung di tepi itu, petunjuk & pil di dalam panel sampai bawah layar. */}
+            <View
+              className="flex-1"
+              style={{
+                marginTop: layout.gapBase,
+                paddingBottom: insets.bottom + 16,
+                backgroundColor: `${colors.background}47`,
+                borderTopWidth: StyleSheet.hairlineWidth,
+                borderTopColor: `${colors.background}8C`,
+              }}>
               <CarouselBase width={layout.card} height={layout.baseHeight} />
-            </View>
-            <View className="items-center px-4" style={{ marginTop: layout.gapHint, gap: layout.gapPill }}>
-              <Text className="text-center text-muted-foreground" style={{ fontSize: layout.hintSize, lineHeight: Math.round(layout.hintSize * 1.4) }}>
-                {t('HomeStage.tapHint')}
-              </Text>
-              <InfoPill key={active.id} concert={active} layout={layout} />
+              <View className="items-center px-4" style={{ marginTop: layout.gapHint, gap: layout.gapPill }}>
+                <Text className="text-center text-muted-foreground" style={{ fontSize: layout.hintSize, lineHeight: Math.round(layout.hintSize * 1.4) }}>
+                  {t('HomeStage.tapHint')}
+                </Text>
+                <InfoPill key={active.id} concert={active} layout={layout} />
+              </View>
             </View>
           </ScrollView>
         )}

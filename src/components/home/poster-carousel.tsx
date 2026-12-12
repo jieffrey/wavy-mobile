@@ -245,8 +245,8 @@ export function CarouselDots({
 }
 
 /**
- * Bentuk di bawah indikator seperti video: kotak tipis selebar poster, sedikit lebih gelap dari latar,
- * sudut bawah membulat dan tepi putih halus.
+ * Kantong di tepi atas panel bawah (seperti LOKET): selebar poster, menempel di tepi atas panel, lebih gelap
+ * dari panel, sudut bawah membulat, tanpa garis tepi.
  */
 export function CarouselBase({ width, height }: { width: number; height: number }) {
   return (
@@ -256,12 +256,9 @@ export function CarouselBase({ width, height }: { width: number; height: number 
       style={{
         width,
         height,
-        borderBottomLeftRadius: Math.round(height * 0.55),
-        borderBottomRightRadius: Math.round(height * 0.55),
-        backgroundColor: `${colors.foreground}0F`,
-        borderWidth: 1,
-        borderTopWidth: 0,
-        borderColor: `${colors.background}99`,
+        borderBottomLeftRadius: Math.round(height * 0.7),
+        borderBottomRightRadius: Math.round(height * 0.7),
+        backgroundColor: `${colors.foreground}17`,
       }}
     />
   );
