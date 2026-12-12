@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Building2, CalendarDays, MapPin, Mic2, Star, UserRound } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { RefreshControl, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Image } from 'expo-image';
+import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { BuyBar } from '@/components/concerts/buy-bar';
 import { BackHeader } from '@/components/ui/back-header';
@@ -22,6 +23,9 @@ import { colors } from '@/theme/tokens';
 import type { TicketCategory } from '@/types/api';
 import { isSeatCategory } from '@/lib/seat-category';
 import { SeatCategoryNotice } from '@/components/concerts/seat-category-notice';
+
+/** rasio banner event (LOKET 724 x 340, ±2,13 : 1) */
+const BANNER_RATIO = 724 / 340;
 
 function InfoRow({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
@@ -116,15 +120,21 @@ export default function ConcertDetailScreen() {
             colors={[colors.primary]}
           />
         }>
-        {/* Hierarchical (DESIGN §4): poster dominan → info → tiket. Poster utuh, tidak dipotong. */}
-        <EventPoster
-          src={c.banner_url || c.poster_url}
-          title={c.title}
-          size="lg"
-          contentFit="contain"
-          className="aspect-[4/5] w-full"
-          style={{ maxHeight: posterMax }}
-        />
+        {/* Hierarchical (DESIGN §4): gambar selebar layar → info → tiket. Banner landscape tampil utuh sesuai rasionya
+            (tanpa bar hitam / celah putih); tanpa banner → poster vertikal utuh di atas latar poster yang diblur. */}
+        {c.banner_url ? (
+          <EventPoster src={c.banner_url} title={c.title} size="lg" className="w-full" style={{ aspectRatio: BANNER_RATIO }} />
+        ) : (
+          c.poster_url ? (
+            <View className="w-full overflow-hidden bg-stage" style={{ height: posterMax }}>
+              <Image source={{ uri: c.poster_url }} contentFit="cover" blurRadius={40} style={StyleSheet.absoluteFill} />
+              <View style={[StyleSheet.absoluteFill, { backgroundColor: `${colors.stage}59` }]} />
+              <Image source={{ uri: c.poster_url }} contentFit="contain" accessibilityLabel={c.title} style={StyleSheet.absoluteFill} />
+            </View>
+          ) : (
+            <EventPoster src={null} title={c.title} size="lg" className="w-full" style={{ height: posterMax }} />
+          )
+        )}
 
         <View className="gap-5 px-4 pt-4">
           <View className="gap-2">
