@@ -28,6 +28,8 @@ export const en: Messages = {
   },
   Auth: {
     // panel layar masuk sengaja berbahasa Inggris di kedua bahasa (desain)
+    headline: 'Your next show starts here',
+    headlineDescription: 'Sign in to find tickets and enjoy live moments with Wavy.',
     emailAddress: 'Email address',
     continueWithEmail: 'Continue with Email',
     orContinueWith: 'or continue with',
