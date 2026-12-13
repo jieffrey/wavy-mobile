@@ -11,7 +11,8 @@ export default function AppLayout() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="concerts/[id]/index" />
-      <Stack.Screen name="help" />
+      <Stack.Screen name="help/index" />
+      <Stack.Screen name="help/[id]" />
       <Stack.Protected guard={signedIn} redirectTo="/login">
         <Stack.Screen name="concerts/[id]/checkout" />
         <Stack.Screen name="orders/[id]/index" />

@@ -422,22 +422,58 @@ export const en: Messages = {
     faqTitle: 'FAQ',
     seeMore: 'See More Questions',
     seeLess: 'See Less',
-    answerPending: 'The answer to this question is being prepared.',
-    // Jawaban: tambahkan `a: '...'` di samping `q` (di id.ts DAN en.ts); yang belum ada memakai answerPending.
+    backToHelp: 'Back to Help Center',
+    // Isi jawaban: paragraf dipisah baris kosong; baris berawalan "- " = daftar bernomor otomatis;
+    // alamat email otomatis jadi link mailto. Urutan tampil diatur FAQ_IDS (components/help/faq-list.tsx).
     faq: {
-      resendTicket: { q: 'Resend E-Ticket to email' },
-      changeName: { q: 'Can I change the attendee\'s name on the E-Ticket?' },
-      wrongNik: { q: 'I put the wrong ID number (NIK) when ordering' },
-      paidNoTicket: { q: 'I have made the payment but haven\'t gotten a ticket yet' },
-      refund: { q: 'Can tickets be refunded?' },
-      changePayment: { q: 'Can I change the payment method?' },
-      noWhatsapp: { q: 'I did not receive E-Ticket on WhatsApp' },
-      websiteLogin: { q: 'Do I need to log into wavy.com website to buy tickets?' },
-      noOtp: { q: 'I did not receive an OTP code via email to verify my WAVY account' },
-      wrongEmail: { q: 'I put the wrong email when ordering' },
-      expiredOrder: { q: 'My order status has expired, can it be reactivated' },
-      cardFailed: { q: 'Why did my credit/debit card payment failed (unpaid)?' },
-      oneTicket: { q: 'I only received 1 ticket even though the data for other attendees had already been filled in' },
+      changeName: {
+        q: "Can I Change the Attendee's Name on the E-Ticket?",
+        a: "The attendee's name displayed on the e-ticket cannot be changed.\n\nHowever, if you forgot to enter your middle name, you can still attend the event by bringing a valid official identification document that matches the name details you entered when placing your order.",
+      },
+      wrongNik: {
+        q: "I Entered the Wrong ID Number (NIK) When Ordering",
+        a: "If you entered the wrong identification number (NIK), you can send an email to support@loketwave.com with the following information attached:\n\n- Order details (name, email, and phone number).\n- Ticket or order payment receipt.\n- A photo of the order holder's ID card.",
+      },
+      paidNoTicket: {
+        q: "I Have Made the Payment but Haven't Received My E-Ticket Yet",
+        a: "If you have completed the payment but haven't received your e-ticket, you can send an email to support@wavy.com with the following information attached:\n\n- Order details (name, email, and phone number).\n- Order payment receipt.",
+      },
+      refund: {
+        q: "Can Tickets Be Refunded?",
+        a: "Refund policies vary for each event. There are two types of refund policies that you can check on the event details page:\n\n- Events with a non-refundable ticket policy.\n- Events where tickets are refundable through the procedures explained in the event details.",
+      },
+      changePayment: {
+        q: "Can I Change My Payment Method?",
+        a: "The payment method cannot be changed after you have placed your ticket order. You can use another payment method once the status of your previous ticket order has expired.",
+      },
+      noWhatsapp: {
+        q: "What Should I Do If I Don't Receive My Ticket on WhatsApp?",
+        a: "If you don't receive your ticket through WhatsApp, make sure you entered the correct and active WhatsApp number on the personal information page and agreed to receive order notifications through WhatsApp.\n\nYou can also find your ticket in the My Tickets menu, where it will automatically appear once your payment has been successful.",
+      },
+      websiteLogin: {
+        q: "Do I Need to Log In to the WAVY.COM Website to Buy Tickets?",
+        a: "Currently, you don't need to log in to WAVY to purchase tickets.\n\nYou can place your ticket order through wavy.com. Make sure all the information you provide is correct and active.\n\nAlthough logging in is not required to place an order, you need to have an account and log in to the WAVY application to access your tickets.",
+      },
+      noOtp: {
+        q: "I Didn't Receive an OTP Code via Email to Verify My WAVY Account",
+        a: "The OTP code will be sent to the email address registered during sign-up or login. Please check your inbox and spam folder.\n\nIf you cannot find the OTP email, you can request a new code by clicking the \"Resend OTP\" button.",
+      },
+      wrongEmail: {
+        q: "What Should I Do If I Entered the Wrong Email Address When Ordering?",
+        a: "If you entered the wrong email address, you can send an email to support@wavy.com with the following information attached:\n\n- Order details (name, email, and phone number).\n- Ticket or order payment receipt.\n- A photo of the order holder's ID card.\n- The correct email address.\n\nSignificant email address changes will not be processed.",
+      },
+      expiredOrder: {
+        q: "My Order Status Has Expired. Can It Be Reactivated?",
+        a: "If your order status has expired, the ticket cannot be reactivated. You can place a new order for tickets that are still available.",
+      },
+      cardFailed: {
+        q: "Why Did My Credit or Debit Card Payment Fail (Unpaid)?",
+        a: "If your credit or debit card payment failed (unpaid), make sure that the funds have been deducted and that the card you used supports 3D Secure.",
+      },
+      oneTicket: {
+        q: "I Only Received One Ticket Even Though I Filled in the Details for All Attendees",
+        a: "If you purchased more than one ticket and filled in the details for each attendee, but only received one e-ticket, there's no need to worry.\n\nEach e-ticket is sent to the respective attendee based on the information you provided. Please check the details you entered.",
+      },
     },
     needHelp: {
       title: 'Still Need Help?',

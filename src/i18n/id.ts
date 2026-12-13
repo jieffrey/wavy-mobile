@@ -421,22 +421,58 @@ export const id = {
     faqTitle: 'FAQ',
     seeMore: 'Lihat Pertanyaan Lainnya',
     seeLess: 'Lihat Lebih Sedikit',
-    answerPending: 'Jawaban untuk pertanyaan ini sedang kami siapkan.',
-    // Jawaban: tambahkan `a: '...'` di samping `q` (di id.ts DAN en.ts); yang belum ada memakai answerPending.
+    backToHelp: 'Kembali ke Pusat Bantuan',
+    // Isi jawaban: paragraf dipisah baris kosong; baris berawalan "- " = daftar bernomor otomatis;
+    // alamat email otomatis jadi link mailto. Urutan tampil diatur FAQ_IDS (components/help/faq-list.tsx).
     faq: {
-      resendTicket: { q: 'Kirim Ulang E-Ticket ke Email' },
-      changeName: { q: 'Apakah saya bisa mengubah nama pengunjung pada E-Ticket?' },
-      wrongNik: { q: 'Saya salah memasukkan nomor identitas (NIK) saat memesan tiket' },
-      paidNoTicket: { q: 'Saya sudah melakukan pembayaran tetapi belum menerima tiket' },
-      refund: { q: 'Apakah tiket bisa di-refund?' },
-      changePayment: { q: 'Apakah saya bisa mengubah metode pembayaran?' },
-      noWhatsapp: { q: 'Saya tidak menerima E-Ticket melalui WhatsApp' },
-      websiteLogin: { q: 'Apakah saya harus login ke website Wavy untuk membeli tiket?' },
-      noOtp: { q: 'Saya tidak menerima kode OTP melalui email untuk memverifikasi akun WAVY' },
-      wrongEmail: { q: 'Saya salah memasukkan email saat memesan tiket' },
-      expiredOrder: { q: 'Status pesanan saya sudah kedaluwarsa, apakah bisa diaktifkan kembali?' },
-      cardFailed: { q: 'Mengapa pembayaran kartu kredit/debit saya gagal (unpaid)?' },
-      oneTicket: { q: 'Saya hanya menerima 1 tiket meskipun data pengunjung lainnya sudah diisi' },
+      changeName: {
+        q: "Ganti Nama Pemesanan di E-Ticket",
+        a: "Nama pemesan yang tertera pada e-ticket tidak dapat diubah.\n\nNamun, apabila kamu lupa mengisi nama tengah, kamu tetap dapat datang ke event dengan membawa kartu identitas resmi yang sesuai dengan data nama yang sudah kamu isi saat melakukan pemesanan.",
+      },
+      wrongNik: {
+        q: "Kesalahan Penulisan Nomor Identitas (NIK)",
+        a: "Apabila kamu melakukan kesalahan saat mengisi nomor identitas (NIK), kamu dapat mengirimkan email ke support@loketwave.com dengan melampirkan data berikut:\n\n- Detail data pemesanan (nama, email, dan nomor handphone).\n- Bukti pembayaran tiket atau pesanan.\n- Foto KTP pemesan.",
+      },
+      paidNoTicket: {
+        q: "Sudah Melakukan Pembayaran tetapi Belum Mendapatkan E-Ticket",
+        a: "Apabila kamu telah melakukan pembayaran tetapi belum mendapatkan e-ticket, kamu dapat mengirimkan email ke support@wavy.com dengan melampirkan data berikut:\n\n- Detail data pemesanan (nama, email, dan nomor handphone).\n- Bukti pembayaran pemesanan.",
+      },
+      refund: {
+        q: "Apakah Tiket Bisa Di-Refund?",
+        a: "Kebijakan pengembalian dana berbeda pada tiap event. Terdapat dua jenis kebijakan terkait pengembalian dana yang dapat kamu lihat pada detail event:\n\n- Event dengan kebijakan dana tiket tidak dapat dikembalikan.\n- Event dengan kebijakan dana tiket dapat dikembalikan melalui prosedur yang dijelaskan pada detail event.",
+      },
+      changePayment: {
+        q: "Apakah Metode Pembayaran Bisa Diubah?",
+        a: "Metode pembayaran tidak bisa diubah setelah kamu melakukan pemesanan tiket. Kamu bisa menggunakan metode pembayaran lainnya saat status tiket yang sudah kamu pesan menjadi expired.",
+      },
+      noWhatsapp: {
+        q: "Bagaimana Jika Tiket Saya Tidak Masuk ke WhatsApp?",
+        a: "Apabila kamu tidak mendapatkan tiket melalui WhatsApp, pastikan kamu mengisi nomor WhatsApp yang benar dan aktif pada halaman informasi personal serta menyetujui untuk menerima notifikasi terkait pemesanan melalui nomor WhatsApp.\n\nKamu juga bisa melihat tiket kamu yang secara otomatis ditambahkan ke menu Tiket Saya setelah pembayaran berhasil dilakukan.",
+      },
+      websiteLogin: {
+        q: "Apakah Pembeli Tiket Perlu Masuk ke Website WAVY.COM?",
+        a: "Untuk sekarang, pemesanan tiket di WAVY tidak memerlukan login.\n\nPemesanan tiket bisa dilakukan melalui website wavy.com. Pastikan kamu mengisi data yang benar dan aktif.\n\nMeskipun pelanggan tidak diharuskan masuk untuk melakukan pemesanan, untuk dapat mengakses tiket, kamu perlu mempunyai akun dan masuk ke aplikasi WAVY.",
+      },
+      noOtp: {
+        q: "Saya Tidak Menerima Kode OTP Melalui Email untuk Verifikasi Akun WAVY Saya",
+        a: "Kode OTP akan dikirimkan ke email yang didaftarkan saat daftar dan masuk. Mohon periksa kotak masuk email dan folder spam.\n\nJika tidak menemukan pesan kode OTP, kamu bisa mengirim ulang OTP dengan menekan tombol \"Kirim Ulang OTP\".",
+      },
+      wrongEmail: {
+        q: "Bagaimana Jika Salah Menulis Email Saat Pemesanan?",
+        a: "Apabila kamu salah mengisi alamat email, kamu bisa mengirim email ke support@wavy.com dengan melampirkan data berikut:\n\n- Detail data pemesanan (nama, email, dan nomor handphone).\n- Bukti pembayaran tiket atau pesanan.\n- Foto KTP pemesan.\n- Alamat email yang benar.\n\nPerubahan email yang signifikan tidak akan kami lanjutkan.",
+      },
+      expiredOrder: {
+        q: "Status Pesanan Saya Sudah Expired. Apakah Bisa Diaktifkan Ulang?",
+        a: "Apabila status pemesananmu sudah expired, tiket tidak dapat diaktifkan ulang, ya. Kamu bisa memesan kembali tiket yang masih tersedia.",
+      },
+      cardFailed: {
+        q: "Kenapa Pembayaran Kartu Kredit atau Debit Saya Gagal (Unpaid)?",
+        a: "Apabila pembayaran menggunakan metode kartu kredit atau kartu debit gagal (unpaid), pastikan dana sudah terpotong dan kartu yang kamu gunakan sudah menggunakan 3D Secure.",
+      },
+      oneTicket: {
+        q: "Saya Hanya Menerima Satu Tiket, Padahal Sudah Mengisi Data Masing-Masing Pemesan",
+        a: "Saat melakukan transaksi lebih dari satu tiket dan telah mengisi data masing-masing pemesan, tetapi e-ticket yang diterima hanya satu, kamu tidak perlu khawatir.\n\nE-ticket dikirimkan kepada masing-masing pemesan sesuai dengan data yang kamu masukkan. Jadi, cek kembali data yang kamu isi, ya.",
+      },
     },
     needHelp: {
       title: 'Masih Butuh Bantuan?',
