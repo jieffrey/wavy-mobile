@@ -15,7 +15,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { HomeMenu } from '@/components/home/home-menu';
 import { AnimatedWordmark } from '@/components/home/animated-wordmark';
-import { CarouselBackdrop, CarouselDots, carouselMetrics, CarouselPanelTop, CarouselStageShadow, PANEL_FILL, PANEL_OPACITY, PosterCarousel } from '@/components/home/poster-carousel';
+import { CarouselBackdrop, CarouselDots, carouselMetrics, CarouselPanelTop, CarouselStageShadow, PANEL_FILL, PANEL_OPACITY, PosterCarousel, useCarouselReady } from '@/components/home/poster-carousel';
 import { MenuIcon } from '@/components/ui/menu-icon';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
@@ -150,8 +150,10 @@ export default function HomeScreen() {
     () => (needFallback ? upcomingEvents(all.data ?? []) : featuredList).slice(0, MAX_ITEMS),
     [needFallback, all.data, featuredList]
   );
-  const loading = featured.loading || (needFallback && all.loading);
   const error = featured.error || (needFallback ? all.error : null);
+  // panggung baru tampil setelah poster layar pertama siap; sebelum itu kerangka (bukan latar & poster yang menyusul)
+  const imagesReady = useCarouselReady(data);
+  const loading = featured.loading || (needFallback && all.loading) || (!error && !imagesReady);
   const active = data[Math.min(index, data.length - 1)];
   const showStage = !loading && !error && data.length > 0;
   const insets = useSafeAreaInsets();
@@ -161,7 +163,7 @@ export default function HomeScreen() {
       <StatusBar style="dark" />
       {showStage ? (
         <>
-          <CarouselBackdrop data={data} x={x} item={layout.item} />
+          <CarouselBackdrop data={data} x={x} item={layout.item} index={index} />
           {/* seperti referensi: poster aktif di-blur lalu diputihkan jadi abu-abu terang, makin terang ke bawah */}
           <View style={[StyleSheet.absoluteFill, { backgroundColor: `${colors.background}73` }]} pointerEvents="none" />
         </>

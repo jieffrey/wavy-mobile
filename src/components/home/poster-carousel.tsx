@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Extrapolation,
@@ -40,15 +41,53 @@ function BackdropLayer({ concert, index, item, x }: { concert: Concert; index: n
   );
 }
 
-/** Latar blur semua poster; opacity tiap lapisan mengikuti posisi geser. */
-export function CarouselBackdrop({ data, x, item }: { data: Concert[]; x: SharedValue<number>; item: number }) {
+/**
+ * Latar blur poster; opacity tiap lapisan mengikuti posisi geser. Hanya lapisan kartu aktif & tetangganya yang
+ * dipasang: lapisan lain opacity-nya 0, dan memasang 10 gambar layar penuh ber-blur sekaligus saat Beranda pertama
+ * dibuka membuat render awal tersendat beberapa detik (latar blur & susunan belum jadi). Indeks aktif berganti di
+ * tengah geseran, jadi lapisan berikutnya sudah terpasang sebelum mulai terlihat.
+ */
+export function CarouselBackdrop({ data, x, item, index }: { data: Concert[]; x: SharedValue<number>; item: number; index: number }) {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {data.map((c, i) => (
-        <BackdropLayer key={c.id} concert={c} index={i} item={item} x={x} />
-      ))}
+      {data.map((c, i) =>
+        Math.abs(i - index) <= 1 ? <BackdropLayer key={c.id} concert={c} index={i} item={item} x={x} /> : null
+      )}
     </View>
   );
+}
+
+/**
+ * true setelah poster yang terlihat di layar pertama (kartu tengah + tetangga kanan, juga sumber latar blur) ada di
+ * cache memori. Selama belum, Beranda menampilkan kerangka, bukan panggung yang latar & posternya muncul belakangan.
+ * Poster lain diunduh di belakang supaya langsung siap saat digeser. Gagal unduh tetap dianggap siap (kartu
+ * menampilkan fallback-nya sendiri), jadi Beranda tidak pernah tertahan di kerangka.
+ */
+export function useCarouselReady(data: Concert[]): boolean {
+  const critical = data.slice(0, 2).map(posterOf).filter((u): u is string => !!u);
+  const rest = data.slice(2).map(posterOf).filter((u): u is string => !!u);
+  const key = critical.join('\n');
+  const restKey = rest.join('\n');
+  const [readyKey, setReadyKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!key) return;
+    let alive = true;
+    Image.prefetch(key.split('\n'), 'memory-disk')
+      .catch(() => false)
+      .then(() => {
+        if (alive) setReadyKey(key);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+
+  useEffect(() => {
+    if (restKey) Image.prefetch(restKey.split('\n'), 'memory-disk').catch(() => false);
+  }, [restKey]);
+
+  return !key || readyKey === key;
 }
 
 function PosterCard({
