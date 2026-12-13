@@ -373,11 +373,10 @@ export const id = {
   },
   Menu: {
     close: 'Tutup menu',
-    // label menu ☰ Beranda sengaja berbahasa Inggris di kedua bahasa
+    // label menu ☰ Beranda & menu halaman Akun sengaja berbahasa Inggris di kedua bahasa
     account: 'Account',
     calendar: 'Event Calendar',
     language: 'Language',
-    languageSetting: 'Bahasa',
     help: 'Help Center',
     chooseLanguage: 'Pilih bahasa',
     cancel: 'Batal',
@@ -405,12 +404,14 @@ export const id = {
   },
   Account: {
     title: 'Akun',
-    promo: 'Temukan penawaran terbaik & pengalaman seru tanpa batas',
-    help: 'Pusat Bantuan',
-    about: 'Tentang Wavy',
-    terms: 'Syarat dan Ketentuan',
-    privacy: 'Kebijakan Privasi',
-    version: 'Versi aplikasi',
+    // banner & menu halaman Akun sengaja berbahasa Inggris di kedua bahasa
+    promo: 'Find the best offers & unlimited exciting experiences',
+    loginCta: 'Log In or Sign Up',
+    help: 'Help Center',
+    about: 'About WAVY',
+    terms: 'Terms and Conditions',
+    privacy: 'Privacy Policy',
+    followUs: 'Follow us on:',
     staffLogin: 'Masuk sebagai petugas',
     orders: 'Pesanan saya',
   },
