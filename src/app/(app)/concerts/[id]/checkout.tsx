@@ -464,7 +464,7 @@ export default function CheckoutScreen() {
               <View className="flex-row gap-2">
                 <Input
                   className="flex-1"
-                  placeholder="dd"
+                  placeholder={t('Checkout.form.dobDayPlaceholder')}
                   accessibilityLabel={t('Checkout.form.dobDay')}
                   value={dobDay}
                   onChangeText={(v) => setDobDay(v.replace(/\D/g, '').slice(0, 2))}
@@ -472,7 +472,7 @@ export default function CheckoutScreen() {
                 />
                 <Input
                   className="flex-1"
-                  placeholder="mm"
+                  placeholder={t('Checkout.form.dobMonthPlaceholder')}
                   accessibilityLabel={t('Checkout.form.dobMonth')}
                   value={dobMonth}
                   onChangeText={(v) => setDobMonth(v.replace(/\D/g, '').slice(0, 2))}
@@ -480,7 +480,7 @@ export default function CheckoutScreen() {
                 />
                 <Input
                   className="flex-[1.4]"
-                  placeholder="yyyy"
+                  placeholder={t('Checkout.form.dobYearPlaceholder')}
                   accessibilityLabel={t('Checkout.form.dobYear')}
                   value={dobYear}
                   onChangeText={(v) => setDobYear(v.replace(/\D/g, '').slice(0, 4))}

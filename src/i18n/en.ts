@@ -27,7 +27,6 @@ export const en: Messages = {
     },
   },
   Auth: {
-    // panel layar masuk sengaja berbahasa Inggris di kedua bahasa (desain)
     headline: 'Your next show starts here',
     headlineDescription: 'Sign in to find tickets and enjoy live moments with Wavy.',
     emailAddress: 'Email address',
@@ -122,6 +121,9 @@ export const en: Messages = {
       dobDay: 'Day (dd)',
       dobMonth: 'Month (mm)',
       dobYear: 'Year (yyyy)',
+      dobDayPlaceholder: 'dd',
+      dobMonthPlaceholder: 'mm',
+      dobYearPlaceholder: 'yyyy',
       gender: 'Gender',
       male: 'Male',
       female: 'Female',
