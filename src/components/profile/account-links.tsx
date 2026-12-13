@@ -1,4 +1,5 @@
 import { ChevronRight, FileText, Info, Languages, MessageCircleQuestion, ShieldCheck, type LucideIcon } from 'lucide-react-native';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -52,9 +53,7 @@ export function AccountPreferences() {
   return (
     <View>
       <AccountRow icon={Languages} label={t('Menu.language')} onPress={() => setLanguageOpen(true)} />
-      {webPageUrl('/how-to-buy') ? (
-        <AccountRow icon={MessageCircleQuestion} label={t('Account.help')} onPress={() => openWebPage('/how-to-buy')} />
-      ) : null}
+      <AccountRow icon={MessageCircleQuestion} label={t('Account.help')} onPress={() => router.push('/help')} />
       <LanguageSheet visible={languageOpen} onClose={() => setLanguageOpen(false)} returnTo="/profile" />
     </View>
   );

@@ -5,10 +5,12 @@ import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/cn';
 import { colors } from '@/theme/tokens';
 
-type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive';
+type Variant = 'primary' | 'info' | 'secondary' | 'outline' | 'ghost' | 'destructive';
 
 const BOX: Record<Variant, string> = {
   primary: 'bg-primary',
+  // biru Wavy (tombol aksi di layar bantuan & login)
+  info: 'bg-info',
   secondary: 'bg-muted',
   outline: 'border border-input bg-background',
   ghost: 'bg-transparent',
@@ -17,6 +19,7 @@ const BOX: Record<Variant, string> = {
 
 const LABEL: Record<Variant, string> = {
   primary: 'text-primary-foreground',
+  info: 'text-info-foreground',
   secondary: 'text-foreground',
   outline: 'text-foreground',
   ghost: 'text-primary',

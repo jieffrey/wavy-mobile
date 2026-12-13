@@ -17,7 +17,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/ui/text';
 import { useLanguageChooser } from '@/hooks/use-language-chooser';
 import { t } from '@/i18n';
-import { openWebPage, webPageUrl } from '@/lib/web-links';
 import { colors } from '@/theme/tokens';
 
 // Menu Beranda (ikon ☰): tombol tutup bulat, kartu menu (Akun, Kalender Event, Bahasa, Pusat Bantuan),
@@ -133,7 +132,6 @@ export function HomeMenu({ visible, onClose }: { visible: boolean; onClose: () =
     onClose();
     fn();
   };
-  const hasHelp = webPageUrl('/how-to-buy') !== null;
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
@@ -158,10 +156,8 @@ export function HomeMenu({ visible, onClose }: { visible: boolean; onClose: () =
               style={{ ...softShadow, elevation: 5 }}>
               <Row icon={UserRound} label={t('Menu.account')} onPress={go(() => router.navigate('/profile'))} />
               <Row icon={CalendarDays} label={t('Menu.calendar')} onPress={go(() => router.navigate('/calendar'))} />
-              <Row icon={Languages} label={t('Menu.language')} onPress={go(() => setTimeout(chooseLanguage, 350))} last={!hasHelp} />
-              {hasHelp ? (
-                <Row icon={MessageCircleQuestion} label={t('Menu.help')} onPress={go(() => openWebPage('/how-to-buy'))} last />
-              ) : null}
+              <Row icon={Languages} label={t('Menu.language')} onPress={go(() => setTimeout(chooseLanguage, 350))} />
+              <Row icon={MessageCircleQuestion} label={t('Menu.help')} onPress={go(() => router.push('/help'))} last />
             </Animated.View>
           ) : null}
 
