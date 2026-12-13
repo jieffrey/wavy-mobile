@@ -27,6 +27,17 @@ export const en: Messages = {
     },
   },
   Auth: {
+    // panel layar masuk sengaja berbahasa Inggris di kedua bahasa (desain)
+    emailAddress: 'Email address',
+    continueWithEmail: 'Continue with Email',
+    orContinueWith: 'or continue with',
+    google: 'Google',
+    apple: 'Apple',
+    agreePrefix: "By continuing, you agree to Wavy's",
+    termsLink: 'Terms & Conditions',
+    and: 'and',
+    privacyLink: 'Privacy Policy',
+    socialUnavailable: "{provider} sign-in isn't available yet. Continue with email for now.",
     tagline: 'Official concert tickets, in your hand.',
     staffLogin: 'Sign in as staff',
     welcomeBack: 'Welcome back!',

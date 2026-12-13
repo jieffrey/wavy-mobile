@@ -24,6 +24,17 @@ export const id = {
     },
   },
   Auth: {
+    // panel layar masuk sengaja berbahasa Inggris di kedua bahasa (desain)
+    emailAddress: 'Email address',
+    continueWithEmail: 'Continue with Email',
+    orContinueWith: 'or continue with',
+    google: 'Google',
+    apple: 'Apple',
+    agreePrefix: "By continuing, you agree to Wavy's",
+    termsLink: 'Terms & Conditions',
+    and: 'and',
+    privacyLink: 'Privacy Policy',
+    socialUnavailable: 'Masuk dengan {provider} belum tersedia. Untuk sekarang lanjutkan dengan email.',
     tagline: 'Tiket konser resmi, dalam genggaman.',
     staffLogin: 'Masuk sebagai petugas',
     welcomeBack: 'Selamat datang kembali!',

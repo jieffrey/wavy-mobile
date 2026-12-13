@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { X } from 'lucide-react-native';
+import { Image } from 'expo-image';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInLeft, FadeInRight, ReduceMotion } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { LoginBackdrop } from '@/components/brand/login-backdrop';
-import { WavyLogo } from '@/components/brand/wavy-logo';
+import { BlueButton, EmailField, LegalNote, OrDivider, SocialButtons, type SocialProvider } from '@/components/auth/login-parts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { InlineError } from '@/components/ui/states';
@@ -27,6 +27,11 @@ import type { Customer, CustomerProfile } from '@/types/api';
 // Sesi baru disimpan setelah nama terisi, jadi user tidak masuk ke app tanpa nama.
 const OTP_LENGTH = 6;
 const RESEND_SECONDS = 60;
+
+// Latar layar masuk: ilustrasi konser + logo Wavy (941 x 1671). Selebar layar dengan rasio asli, menempel di
+// atas; panel putih menutupi bagian bawahnya. Logo, tiket, dan wajah kedua karakter ada di ±60% atas gambar.
+const LOGIN_ART = require('../../../assets/images/auth/login-1.png') as number;
+const ART_RATIO = 941 / 1671;
 
 type Field = 'name' | 'email' | 'code';
 
@@ -55,6 +60,8 @@ export function AuthScreen() {
   const [notice, setNotice] = useState('');
   const [resendIn, setResendIn] = useState(0);
   const codeInput = useRef<ComponentRef<typeof TextInput>>(null);
+  const { width, height: screenH } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -154,6 +161,12 @@ export function AuthScreen() {
     }
   }
 
+  // Google & Apple belum tersambung ke backend: tombol tampil sesuai desain, tapi tidak berpura-pura login.
+  function handleSocial(provider: SocialProvider) {
+    setNotice('');
+    setError(t('Auth.socialUnavailable', { provider: t(provider === 'google' ? 'Auth.google' : 'Auth.apple') }));
+  }
+
   function onCodeChange(text: string) {
     const digits = text.replace(/\D/g, '').slice(0, OTP_LENGTH);
     setCode(digits);
@@ -162,39 +175,43 @@ export function AuthScreen() {
     if (digits.length === OTP_LENGTH && !loading) handleVerify(digits);
   }
 
+  // tinggi gambar mengikuti lebar (rasio asli, tidak diregangkan); layar yang lebih tinggi dari gambar
+  // tertutup panel putih di bawah, jadi tidak ada celah
+  const artHeight = Math.max(width / ART_RATIO, screenH * 0.6);
+
   return (
     <View className="flex-1 bg-background">
       <StatusBar style="light" />
-      {/* Panel brand: latar yang sama dengan panel kiri login web (login-otp.png) */}
-      <View className="overflow-hidden pb-9">
-        <LoginBackdrop />
-        <SafeAreaView edges={['top']} className="items-start gap-2 px-5 pt-6">
-          <View className="flex-row items-center gap-2.5 self-stretch">
-            <WavyLogo size={36} color={colors['primary-foreground']} />
-            <Text variant="display" className="flex-1 text-3xl text-primary-foreground">
-              Wavy
-            </Text>
-            {/* dibuka dari app (tamu): kembali ke layar sebelumnya tanpa login */}
-            {router.canGoBack() ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('Common.close')}
-                onPress={() => router.back()}
-                hitSlop={10}
-                className="h-10 w-10 items-center justify-center rounded-full bg-primary-foreground/20 active:opacity-70">
-                <X color={colors['primary-foreground']} size={20} />
-              </Pressable>
-            ) : null}
-          </View>
-          <Text className="text-sm text-primary-foreground/90">{t('Auth.tagline')}</Text>
-        </SafeAreaView>
-      </View>
+      <Image
+        source={LOGIN_ART}
+        contentFit="cover"
+        contentPosition="top"
+        style={{ position: 'absolute', top: 0, left: 0, width, height: artHeight }}
+        accessible={false}
+      />
 
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="-mt-6 flex-1">
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          className="flex-1 rounded-t-3xl bg-background"
-          contentContainerClassName="gap-5 px-5 pb-8 pt-6">
+      {/* dibuka dari app (tamu): kembali ke layar sebelumnya tanpa login */}
+      {router.canGoBack() ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('Common.close')}
+          onPress={() => router.back()}
+          hitSlop={10}
+          className="absolute left-4 z-10 h-10 w-10 items-center justify-center rounded-full bg-background active:opacity-80"
+          style={{ top: insets.top + 8 }}>
+          <X color={colors.foreground} size={20} strokeWidth={2.2} />
+        </Pressable>
+      ) : null}
+
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 justify-end">
+        <View className="overflow-hidden rounded-t-[28px] bg-background" style={{ maxHeight: screenH - insets.top - 56 }}>
+          <ScrollView
+            bounces={false}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerClassName="gap-5 px-6 pt-3"
+            contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}>
+            <View className="h-1 w-10 self-center rounded-full bg-border" accessible={false} />
           {expired && step === 'email' ? (
             <View className="rounded-lg bg-info-subtle p-3">
               <Text className="text-info">{t('Auth.sessionExpired')}</Text>
@@ -203,18 +220,10 @@ export function AuthScreen() {
 
           {step === 'email' ? (
             <Animated.View key="email" entering={FadeInLeft.duration(250).reduceMotion(ReduceMotion.System)}>
-              <View className="gap-5">
-                <View className="gap-1">
-                  <Text variant="display" className="text-2xl" accessibilityRole="header">
-                    {t('Auth.welcomeBack')}
-                  </Text>
-                  <Text className="text-muted-foreground">
-                    {t('Auth.emailPrompt')}
-                  </Text>
-                </View>
-                <Input
-                  label={t('Auth.emailLabel')}
-                  placeholder={t('Auth.emailPlaceholder')}
+              <View className="gap-4 pt-2">
+                <EmailField
+                  placeholder={t('Auth.emailAddress')}
+                  accessibilityLabel={t('Auth.emailAddress')}
                   value={email}
                   onChangeText={(v) => {
                     setEmail(v);
@@ -230,20 +239,24 @@ export function AuthScreen() {
                   onSubmitEditing={handleSend}
                   editable={!loading}
                 />
+                <BlueButton label={loading ? t('Auth.sending') : t('Auth.continueWithEmail')} loading={loading} onPress={handleSend} />
                 {error ? <InlineError message={error} /> : null}
-                <Button
-                  label={loading ? t('Auth.sending') : t('Auth.continue')}
-                  loading={loading}
-                  onPress={handleSend}
-                  size="lg"
-                />
+                <View className="pt-1">
+                  <OrDivider />
+                </View>
+                <SocialButtons onPress={handleSocial} disabled={loading} />
+                <View className="pt-2">
+                  <LegalNote />
+                </View>
                 {/* petugas gate masuk dengan akun dari EO (PLAN-v3 §6) */}
-                <Button
-                  label={t('Auth.staffLogin')}
-                  variant="ghost"
+                <Pressable
+                  accessibilityRole="button"
                   onPress={() => router.push('/staff-login')}
                   disabled={loading}
-                />
+                  hitSlop={6}
+                  className="self-center active:opacity-70">
+                  <Text className="text-xs text-muted-foreground underline">{t('Auth.staffLogin')}</Text>
+                </Pressable>
               </View>
             </Animated.View>
           ) : step === 'name' ? (
@@ -370,7 +383,8 @@ export function AuthScreen() {
               </View>
             </Animated.View>
           )}
-        </ScrollView>
+          </ScrollView>
+        </View>
       </KeyboardAvoidingView>
     </View>
   );
