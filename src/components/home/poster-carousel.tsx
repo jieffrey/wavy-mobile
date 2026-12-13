@@ -4,7 +4,9 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
+  scrollTo,
   useAnimatedReaction,
+  useAnimatedRef,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   type SharedValue,
@@ -28,9 +30,42 @@ export function carouselMetrics(width: number, screenHeight: number) {
 
 const posterOf = (c: Concert) => c.poster_url || c.banner_url || null;
 
-function BackdropLayer({ concert, index, item, x }: { concert: Concert; index: number; item: number; x: SharedValue<number> }) {
+// ---------- loop tanpa ujung ----------
+// Mulai 3 event, carousel berputar terus: daftar event diulang beberapa kali dan dibuka di salinan tengah. `x` =
+// posisi geser relatif terhadap kartu pertama salinan tengah (0 = event pertama di tengah), jadi bisa negatif.
+// Setiap kali geseran berhenti, posisi dipindah diam-diam ke kartu yang sama di salinan tengah (isinya identik,
+// tidak terlihat), sehingga ujung daftar tidak pernah tercapai. Di bawah 3 event, kartu tetangga kiri & kanan akan
+// sama-sama menampilkan event yang sama, jadi carousel tetap biasa.
+const MIN_LOOP = 3;
+/** jumlah kartu virtual minimal; jauh melebihi satu geseran sehingga ujungnya tidak tercapai sebelum dipindah */
+const LOOP_CARDS = 100;
+
+export function isLoop(count: number) {
+  'worklet';
+  return count >= MIN_LOOP;
+}
+
+/** modulo yang selalu positif */
+function wrap(v: number, n: number) {
+  'worklet';
+  return ((v % n) + n) % n;
+}
+
+/**
+ * Jarak posisi geser `p` (satuan kartu) ke event `i`. Mode loop: jarak terpendek memutar, dalam [-n/2, n/2],
+ * jadi event terakhir bertetangga dengan event pertama.
+ */
+export function offsetFrom(p: number, i: number, count: number) {
+  'worklet';
+  const d = p - i;
+  if (!isLoop(count)) return d;
+  const r = wrap(d, count);
+  return r > count / 2 ? r - count : r;
+}
+
+function BackdropLayer({ concert, index, count, item, x }: { concert: Concert; index: number; count: number; item: number; x: SharedValue<number> }) {
   const style = useAnimatedStyle(() => ({
-    opacity: interpolate(x.value, [(index - 1) * item, index * item, (index + 1) * item], [0, 1, 0], Extrapolation.CLAMP),
+    opacity: interpolate(offsetFrom(item > 0 ? x.value / item : 0, index, count), [-1, 0, 1], [0, 1, 0], Extrapolation.CLAMP),
   }));
   const uri = posterOf(concert);
   if (!uri) return null;
@@ -51,7 +86,9 @@ export function CarouselBackdrop({ data, x, item, index }: { data: Concert[]; x:
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       {data.map((c, i) =>
-        Math.abs(i - index) <= 1 ? <BackdropLayer key={c.id} concert={c} index={i} item={item} x={x} /> : null
+        Math.abs(offsetFrom(index, i, data.length)) <= 1 ? (
+          <BackdropLayer key={c.id} concert={c} index={i} count={data.length} item={item} x={x} />
+        ) : null
       )}
     </View>
   );
@@ -168,8 +205,9 @@ function PosterCard({
 }
 
 /**
- * Daftar poster horizontal (snap per kartu). `x` = posisi geser (dipakai juga oleh latar & indikator),
- * `onIndexChange` terpanggil saat kartu tengah berganti.
+ * Daftar poster horizontal (snap per kartu), berputar tanpa ujung mulai 3 event (lihat "loop tanpa ujung").
+ * `x` = posisi geser relatif (dipakai juga oleh latar & indikator), `onIndexChange` terpanggil dengan indeks event
+ * (0..n-1) saat kartu tengah berganti.
  */
 export function PosterCarousel({
   data,
@@ -184,34 +222,76 @@ export function PosterCarousel({
 }) {
   const { width, height: screenHeight } = useWindowDimensions();
   const metrics = carouselMetrics(width, screenHeight);
-  const side = (width - metrics.item) / 2;
+  const { item } = metrics;
+  const side = (width - item) / 2;
+  const count = data.length;
+  const loop = isLoop(count);
+  // jumlah salinan ganjil supaya ada salinan tengah; `start` = kartu virtual event pertama di salinan tengah
+  const copies = loop ? 2 * Math.ceil(LOOP_CARDS / count / 2) + 1 : 1;
+  const start = loop ? count * ((copies - 1) / 2) : 0;
+  const base = start * item;
+  const ref = useAnimatedRef<Animated.ScrollView>();
 
-  const onScroll = useAnimatedScrollHandler((e) => {
-    x.set(e.contentOffset.x);
+  // kartu tengah (relatif, bisa negatif) untuk membatasi kartu yang dirender
+  const [center, setCenter] = useState(0);
+
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      x.set(e.contentOffset.x - base);
+    },
+    onMomentumEnd: (e) => {
+      if (!loop || item <= 0) return;
+      const rel = e.contentOffset.x - base;
+      const v = Math.round(rel / item);
+      if (v >= 0 && v < count) return;
+      // pindah ke kartu yang sama di salinan tengah; sisa geser (biasanya 0 setelah snap) dipertahankan
+      const target = wrap(v, count) * item + (rel - v * item);
+      x.set(target);
+      scrollTo(ref, base + target, 0, false);
+    },
   });
 
-  const last = data.length - 1;
   useAnimatedReaction(
-    () => Math.min(last, Math.max(0, Math.round(x.value / metrics.item))),
+    () => {
+      const v = Math.round(item > 0 ? x.value / item : 0);
+      return loop ? v : Math.min(count - 1, Math.max(0, v));
+    },
     (current, previous) => {
-      if (current !== previous) scheduleOnRN(onIndexChange, current);
+      if (current === previous) return;
+      scheduleOnRN(setCenter, current);
+      scheduleOnRN(onIndexChange, loop ? wrap(current, count) : current);
     }
   );
 
+  // Hanya kartu di sekitar posisi sekarang dan di sekitar posisi tujuan pemindahan (salinan tengah) yang dirender;
+  // sisanya tempat kosong selebar kartu. Posisi tujuan sudah terpasang sebelum geseran berhenti, jadi saat
+  // dipindah tidak ada kartu yang kosong sekejap.
+  const home = loop ? wrap(center, count) : center;
+  const near = (rel: number) => Math.abs(rel - center) <= 2 || Math.abs(rel - home) <= 2;
+
   return (
     <Animated.ScrollView
+      key={count}
+      ref={ref}
       horizontal
       showsHorizontalScrollIndicator={false}
-      snapToInterval={metrics.item}
+      snapToInterval={item}
       decelerationRate="fast"
       disableIntervalMomentum
       scrollEventThrottle={16}
       onScroll={onScroll}
+      contentOffset={{ x: base, y: 0 }}
       contentContainerStyle={{ paddingHorizontal: side, paddingVertical: 16 }}
       style={{ flexGrow: 0 }}>
-      {data.map((c, i) => (
-        <PosterCard key={c.id} concert={c} index={i} x={x} metrics={metrics} onPress={() => onOpen(c)} />
-      ))}
+      {Array.from({ length: count * copies }, (_, v) => {
+        const c = data[v % count];
+        const rel = v - start;
+        return near(rel) ? (
+          <PosterCard key={v} concert={c} index={rel} x={x} metrics={metrics} onPress={() => onOpen(c)} />
+        ) : (
+          <View key={v} style={{ width: item }} />
+        );
+      })}
     </Animated.ScrollView>
   );
 }
@@ -222,16 +302,32 @@ export function PosterCarousel({
 // ikut bergeser dan titik di ujung jendela mengecil menandakan masih ada event di luar.
 const VISIBLE_DOTS = 5;
 
+/** posisi geser dalam satuan event, 0..n (mode loop: dibungkus, n-1..n = dari event terakhir ke pertama) */
+function dotPosition(xv: number, item: number, count: number) {
+  'worklet';
+  const p = item > 0 ? xv / item : 0;
+  return isLoop(count) ? wrap(p, count) : p;
+}
+
+/** titik tengah jendela 5 titik; saat menggeser dari event terakhir ke pertama, jendela meluncur balik ke awal */
+function stripCenter(p: number, count: number) {
+  'worklet';
+  const half = (VISIBLE_DOTS - 1) / 2;
+  const lastCenter = count - 1 - half;
+  if (p > count - 1) return lastCenter + (half - lastCenter) * (p - (count - 1));
+  return Math.min(Math.max(p, half), lastCenter);
+}
+
 function Dot({ i, count, x, item, layout }: { i: number; count: number; x: SharedValue<number>; item: number; layout: HomeLayout }) {
   const pitch = layout.dotActive + layout.dotGap;
   const style = useAnimatedStyle(() => {
-    const p = item > 0 ? x.value / item : 0;
-    const near = Math.max(0, 1 - Math.abs(p - i)); // 1 = titik aktif
+    const p = dotPosition(x.value, item, count);
+    const near = Math.max(0, 1 - Math.abs(offsetFrom(p, i, count))); // 1 = titik aktif
     let size = layout.dotInactive + (layout.dotActive - layout.dotInactive) * near;
     let opacity = 0.45 + 0.55 * near;
     if (count > VISIBLE_DOTS) {
       const half = (VISIBLE_DOTS - 1) / 2;
-      const center = Math.min(Math.max(p, half), count - 1 - half);
+      const center = stripCenter(p, count);
       const d = Math.abs(i - center);
       // titik di tepi jendela mengecil, di luar jendela hilang
       // hanya mengecil bila masih ada titik lain di baliknya (titik pertama/terakhir tetap utuh), dan titik
@@ -269,8 +365,7 @@ export function CarouselDots({
   const strip = useAnimatedStyle(() => {
     if (count <= VISIBLE_DOTS) return { transform: [{ translateX: 0 }] };
     const half = (VISIBLE_DOTS - 1) / 2;
-    const p = item > 0 ? x.value / item : 0;
-    const center = Math.min(Math.max(p, half), count - 1 - half);
+    const center = stripCenter(dotPosition(x.value, item, count), count);
     return { transform: [{ translateX: -(center - half) * pitch }] };
   });
   return (
