@@ -32,6 +32,13 @@ const RESEND_SECONDS = 60;
 // atas; panel putih menutupi bagian bawahnya. Logo, tiket, dan wajah kedua karakter ada di ±60% atas gambar.
 const LOGIN_ART = require('../../../assets/images/auth/login-1.png') as number;
 const ART_RATIO = 941 / 1671;
+// Celah kosong di gambar antara logo Wavy (bawah ±y 240) dan tiket melayang (atas ±y 550), dalam piksel
+// gambar asli. Judul & deskripsi (teks UI asli, bukan bagian gambar) ditaruh di tengah celah ini.
+const ART_TEXT_TOP = 262;
+const ART_TEXT_BOTTOM = 550;
+const ART_SRC_HEIGHT = 1671;
+// bayangan lembut supaya teks putih tetap terbaca di atas lampu panggung yang terang
+const TEXT_SHADOW = { textShadowColor: 'rgba(20, 10, 60, 0.55)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 8 };
 
 type Field = 'name' | 'email' | 'code';
 
@@ -178,6 +185,8 @@ export function AuthScreen() {
   // tinggi gambar mengikuti lebar (rasio asli, tidak diregangkan); layar yang lebih tinggi dari gambar
   // tertutup panel putih di bawah, jadi tidak ada celah
   const artHeight = Math.max(width / ART_RATIO, screenH * 0.6);
+  // gambar "cover" dari atas: skala vertikal selalu artHeight / tinggi asli
+  const artScale = artHeight / ART_SRC_HEIGHT;
 
   return (
     <View className="flex-1 bg-background">
@@ -189,6 +198,22 @@ export function AuthScreen() {
         style={{ position: 'absolute', top: 0, left: 0, width, height: artHeight }}
         accessible={false}
       />
+
+      {/* urutan visual: tombol tutup -> logo (di gambar) -> judul -> deskripsi -> karakter & tiket -> panel putih */}
+      <View
+        pointerEvents="none"
+        className="absolute left-0 right-0 items-center justify-center gap-1.5 px-8"
+        style={{ top: ART_TEXT_TOP * artScale, height: (ART_TEXT_BOTTOM - ART_TEXT_TOP) * artScale }}>
+        <Text
+          accessibilityRole="header"
+          className="max-w-[320px] text-center font-display text-[24px] leading-[30px] tracking-tight text-white"
+          style={TEXT_SHADOW}>
+          {t('Auth.headline')}
+        </Text>
+        <Text className="max-w-[300px] text-center font-sans text-[14px] leading-[20px] text-white" style={TEXT_SHADOW}>
+          {t('Auth.headlineDescription')}
+        </Text>
+      </View>
 
       {/* dibuka dari app (tamu): kembali ke layar sebelumnya tanpa login */}
       {router.canGoBack() ? (
