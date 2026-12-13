@@ -426,13 +426,17 @@ export const en: Messages = {
     // Isi jawaban: paragraf dipisah baris kosong; baris berawalan "- " = daftar bernomor otomatis;
     // alamat email otomatis jadi link mailto. Urutan tampil diatur FAQ_IDS (components/help/faq-list.tsx).
     faq: {
+      resendTicket: {
+        q: "Resend E-Ticket to Email",
+        a: "If you want your ticket to be resent to your email address, you can send an email to support@wavy.com with the following data attached:\n\n- Detailed order data (name, email, and cellphone number).\n- Proof of payment for the order.",
+      },
       changeName: {
         q: "Can I Change the Attendee's Name on the E-Ticket?",
         a: "The attendee's name displayed on the e-ticket cannot be changed.\n\nHowever, if you forgot to enter your middle name, you can still attend the event by bringing a valid official identification document that matches the name details you entered when placing your order.",
       },
       wrongNik: {
         q: "I Entered the Wrong ID Number (NIK) When Ordering",
-        a: "If you entered the wrong identification number (NIK), you can send an email to support@loketwave.com with the following information attached:\n\n- Order details (name, email, and phone number).\n- Ticket or order payment receipt.\n- A photo of the order holder's ID card.",
+        a: "If you entered the wrong identification number (NIK), you can send an email to support@wavy.com with the following information attached:\n\n- Order details (name, email, and phone number).\n- Ticket or order payment receipt.\n- A photo of the order holder's ID card.",
       },
       paidNoTicket: {
         q: "I Have Made the Payment but Haven't Received My E-Ticket Yet",

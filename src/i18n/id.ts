@@ -425,13 +425,17 @@ export const id = {
     // Isi jawaban: paragraf dipisah baris kosong; baris berawalan "- " = daftar bernomor otomatis;
     // alamat email otomatis jadi link mailto. Urutan tampil diatur FAQ_IDS (components/help/faq-list.tsx).
     faq: {
+      resendTicket: {
+        q: "Kirim Ulang E-Ticket ke Email",
+        a: "Apabila kamu ingin e-ticket dikirim ulang ke alamat email kamu, kamu dapat mengirimkan email ke support@wavy.com dengan melampirkan data berikut:\n\n- Detail data pemesanan (nama, email, dan nomor handphone).\n- Bukti pembayaran pemesanan.",
+      },
       changeName: {
         q: "Ganti Nama Pemesanan di E-Ticket",
         a: "Nama pemesan yang tertera pada e-ticket tidak dapat diubah.\n\nNamun, apabila kamu lupa mengisi nama tengah, kamu tetap dapat datang ke event dengan membawa kartu identitas resmi yang sesuai dengan data nama yang sudah kamu isi saat melakukan pemesanan.",
       },
       wrongNik: {
         q: "Kesalahan Penulisan Nomor Identitas (NIK)",
-        a: "Apabila kamu melakukan kesalahan saat mengisi nomor identitas (NIK), kamu dapat mengirimkan email ke support@loketwave.com dengan melampirkan data berikut:\n\n- Detail data pemesanan (nama, email, dan nomor handphone).\n- Bukti pembayaran tiket atau pesanan.\n- Foto KTP pemesan.",
+        a: "Apabila kamu melakukan kesalahan saat mengisi nomor identitas (NIK), kamu dapat mengirimkan email ke support@wavy.com dengan melampirkan data berikut:\n\n- Detail data pemesanan (nama, email, dan nomor handphone).\n- Bukti pembayaran tiket atau pesanan.\n- Foto KTP pemesan.",
       },
       paidNoTicket: {
         q: "Sudah Melakukan Pembayaran tetapi Belum Mendapatkan E-Ticket",

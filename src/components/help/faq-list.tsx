@@ -9,11 +9,12 @@ import { t } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 /**
- * Urutan FAQ Pusat Bantuan (jangan diubah): 1–4 utama, 5–12 setelah "Lihat Pertanyaan Lainnya".
+ * Urutan FAQ Pusat Bantuan (jangan diubah): 1–4 utama, 5–13 setelah "Lihat Pertanyaan Lainnya".
  * Teks pertanyaan & jawaban ada di i18n `Help.faq.<id>.q` / `.a` (id.ts & en.ts). Setiap pertanyaan
  * membuka halaman detail /help/<id> (src/app/(app)/help/[id].tsx).
  */
 export const FAQ_IDS = [
+  'resendTicket',
   'changeName',
   'wrongNik',
   'paidNoTicket',
