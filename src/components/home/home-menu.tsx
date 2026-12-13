@@ -1,9 +1,17 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { CalendarDays, Languages, MessageCircleQuestion, UserRound, X, type LucideIcon } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
+import Animated, {
+  FadeInDown,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/ui/text';
@@ -14,7 +22,8 @@ import { colors } from '@/theme/tokens';
 
 // Menu Beranda (ikon ☰): tombol tutup bulat, kartu menu (Akun, Kalender Event, Bahasa, Pusat Bantuan),
 // lalu dua stiker foto Wavy yang "melayang" di bawahnya. Kedua gambar sudah berbingkai putih & sedikit miring
-// dari aslinya; di sini hanya ditambah putaran tipis dan bayangan.
+// dari aslinya; di sini hanya ditambah putaran tipis dan bayangan. Saat menu dibuka keduanya "dilempar" ke
+// tempatnya: naik dari bawah, sedikit lebih kecil & lebih miring, lalu mendarat memantul pelan bergantian.
 
 const STICKER_WIDE = require('../../../assets/images/onboarding/wavy-3-horizontal.png') as number;
 const STICKER_SQUARE = require('../../../assets/images/onboarding/wavy-1-kotak.png') as number;
@@ -45,13 +54,44 @@ function Row({ icon: Icon, label, onPress, last }: { icon: LucideIcon; label: st
  * Stiker foto: gambar transparan berbingkai putih. Bayangan hanya di iOS (mengikuti bentuk gambar);
  * elevation Android akan menggambar kotak bayangan di sekeliling area transparan, jadi tidak dipakai.
  */
-function Sticker({ source, width, ratio, rotate, style }: { source: number; width: number; ratio: number; rotate: string; style: object }) {
+function Sticker({
+  source,
+  width,
+  ratio,
+  rotate,
+  delay,
+  style,
+}: {
+  source: number;
+  width: number;
+  ratio: number;
+  /** kemiringan akhir (derajat) */
+  rotate: number;
+  /** jeda sebelum stiker mulai masuk (ms) */
+  delay: number;
+  style: object;
+}) {
+  // 0 = belum masuk (di bawah, kecil, lebih miring), 1 = posisi akhir
+  const p = useSharedValue(0);
+  const fade = useSharedValue(0);
+  useEffect(() => {
+    p.value = withDelay(delay, withSpring(1, { damping: 13, stiffness: 140, mass: 0.9, reduceMotion: ReduceMotion.System }));
+    fade.value = withDelay(delay, withTiming(1, { duration: 220, reduceMotion: ReduceMotion.System }));
+  }, [p, fade, delay]);
+  const animated = useAnimatedStyle(() => ({
+    opacity: fade.value,
+    transform: [
+      { translateY: (1 - p.value) * 70 },
+      { rotate: `${rotate * (1 + (1 - p.value) * 2.5)}deg` },
+      { scale: 0.86 + 0.14 * p.value },
+    ],
+  }));
   return (
-    <View
+    <Animated.View
       pointerEvents="none"
-      style={[{ position: 'absolute', width, height: width / ratio, transform: [{ rotate }] }, Platform.OS === 'ios' ? softShadow : null, style]}>
+      style={[{ position: 'absolute', width, height: width / ratio }, Platform.OS === 'ios' ? softShadow : null, style, animated]}>
       <Image source={source} contentFit="contain" style={{ flex: 1 }} accessible={false} />
-    </View>
+    </Animated.View>
   );
 }
 
@@ -72,12 +112,13 @@ function Stickers() {
     <View className="flex-1" onLayout={(e) => setArea(e.nativeEvent.layout.height)}>
       {area > 0 ? (
         <>
-          <Sticker source={STICKER_WIDE} width={wideW} ratio={WIDE_RATIO} rotate="-4deg" style={{ top: 12, left: width * 0.05 }} />
+          <Sticker source={STICKER_WIDE} width={wideW} ratio={WIDE_RATIO} rotate={-4} delay={120} style={{ top: 12, left: width * 0.05 }} />
           <Sticker
             source={STICKER_SQUARE}
             width={squareW}
             ratio={SQUARE_RATIO}
-            rotate="4deg"
+            rotate={4}
+            delay={260}
             style={{ top: 12 + (wideW / WIDE_RATIO) * OVERLAP, right: width * 0.06 }}
           />
         </>
