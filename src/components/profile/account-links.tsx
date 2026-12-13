@@ -18,17 +18,24 @@ export function AccountRow({
   detail?: string;
   onPress?: () => void;
 }) {
+  // Baris selebar layar seperti referensi: tinggi tetap 64, margin kiri-kanan 16, ikon/teks/chevron di tengah
+  // vertikal; garis pemisah mengikuti area menu (di dalam margin), bukan kartu terpisah.
   return (
-    <Pressable
-      accessibilityRole={onPress ? 'button' : undefined}
-      disabled={!onPress}
-      onPress={onPress}
-      className="min-h-14 flex-row items-center gap-3 border-b border-border px-4 py-3 active:bg-muted">
-      <Icon color={colors.info} size={22} strokeWidth={1.7} />
-      <Text className="flex-1 font-sans-medium text-sm">{label}</Text>
-      {detail ? <Text className="text-xs text-muted-foreground">{detail}</Text> : null}
-      {onPress ? <ChevronRight color={colors.foreground} size={18} /> : null}
-    </Pressable>
+    <View>
+      <Pressable
+        accessibilityRole={onPress ? 'button' : undefined}
+        disabled={!onPress}
+        onPress={onPress}
+        className="h-16 flex-row items-center gap-4 px-4 active:bg-muted">
+        <Icon color={colors.info} size={24} strokeWidth={1.7} />
+        <Text className="flex-1 font-sans-medium text-[15px] leading-5 text-foreground" numberOfLines={1}>
+          {label}
+        </Text>
+        {detail ? <Text className="text-xs text-muted-foreground">{detail}</Text> : null}
+        {onPress ? <ChevronRight color={colors.foreground} size={20} strokeWidth={1.8} /> : null}
+      </Pressable>
+      <View className="mx-4 h-px bg-border" />
+    </View>
   );
 }
 
