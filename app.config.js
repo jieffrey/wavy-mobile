@@ -49,6 +49,7 @@ module.exports = {
     extra: {
       apiUrl: process.env.EXPO_PUBLIC_API_URL ?? '',
       webUrl: process.env.EXPO_PUBLIC_WEB_URL ?? '',
+      supportUrl: process.env.EXPO_PUBLIC_SUPPORT_URL ?? '',
     },
     experiments: {
       typedRoutes: true,
