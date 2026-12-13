@@ -1,5 +1,4 @@
-import Constants from 'expo-constants';
-import { ChevronRight, FileText, Info, Languages, MessageCircleQuestion, ShieldCheck, Smartphone, type LucideIcon } from 'lucide-react-native';
+import { ChevronRight, FileText, Info, Languages, MessageCircleQuestion, ShieldCheck, type LucideIcon } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
@@ -25,7 +24,7 @@ export function AccountRow({
       disabled={!onPress}
       onPress={onPress}
       className="min-h-14 flex-row items-center gap-3 border-b border-border px-4 py-3 active:bg-muted">
-      <Icon color={colors.info} size={20} strokeWidth={1.8} />
+      <Icon color={colors.info} size={22} strokeWidth={1.7} />
       <Text className="flex-1 font-sans-medium text-sm">{label}</Text>
       {detail ? <Text className="text-xs text-muted-foreground">{detail}</Text> : null}
       {onPress ? <ChevronRight color={colors.foreground} size={18} /> : null}
@@ -44,7 +43,7 @@ export function AccountPreferences() {
   const chooseLanguage = useLanguageChooser('/profile');
   return (
     <View>
-      <AccountRow icon={Languages} label={t('Menu.languageSetting')} onPress={chooseLanguage} />
+      <AccountRow icon={Languages} label={t('Menu.language')} onPress={chooseLanguage} />
       {webPageUrl('/how-to-buy') ? (
         <AccountRow icon={MessageCircleQuestion} label={t('Account.help')} onPress={() => openWebPage('/how-to-buy')} />
       ) : null}
@@ -52,15 +51,13 @@ export function AccountPreferences() {
   );
 }
 
-/** Tentang, Syarat, Privasi (halaman website) + versi aplikasi. */
+/** Tentang, Syarat, Privasi (halaman website). */
 export function AccountInfoLinks() {
-  const version = Constants.expoConfig?.version;
   return (
     <View>
       {INFO.filter((i) => webPageUrl(i.page)).map((i) => (
         <AccountRow key={i.page} icon={i.icon} label={i.label()} onPress={() => openWebPage(i.page)} />
       ))}
-      {version ? <AccountRow icon={Smartphone} label={t('Account.version')} detail={`v${version}`} /> : null}
     </View>
   );
 }
