@@ -377,6 +377,7 @@ export const en: Messages = {
     account: 'Account',
     calendar: 'Event Calendar',
     language: 'Language',
+    languageSetting: 'Language',
     help: 'Help Center',
     chooseLanguage: 'Choose language',
     cancel: 'Cancel',

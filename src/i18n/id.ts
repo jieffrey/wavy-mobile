@@ -373,10 +373,12 @@ export const id = {
   },
   Menu: {
     close: 'Tutup menu',
-    account: 'Akun',
-    calendar: 'Kalender Event',
-    language: 'Bahasa',
-    help: 'Pusat Bantuan',
+    // label menu ☰ Beranda sengaja berbahasa Inggris di kedua bahasa
+    account: 'Account',
+    calendar: 'Event Calendar',
+    language: 'Language',
+    languageSetting: 'Bahasa',
+    help: 'Help Center',
     chooseLanguage: 'Pilih bahasa',
     cancel: 'Batal',
   },

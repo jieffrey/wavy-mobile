@@ -44,7 +44,7 @@ export function AccountPreferences() {
   const chooseLanguage = useLanguageChooser('/profile');
   return (
     <View>
-      <AccountRow icon={Languages} label={t('Menu.language')} onPress={chooseLanguage} />
+      <AccountRow icon={Languages} label={t('Menu.languageSetting')} onPress={chooseLanguage} />
       {webPageUrl('/how-to-buy') ? (
         <AccountRow icon={MessageCircleQuestion} label={t('Account.help')} onPress={() => openWebPage('/how-to-buy')} />
       ) : null}
