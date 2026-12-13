@@ -1,8 +1,9 @@
 import { ChevronRight, FileText, Info, Languages, MessageCircleQuestion, ShieldCheck, type LucideIcon } from 'lucide-react-native';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { LanguageSheet } from '@/components/profile/language-sheet';
 import { Text } from '@/components/ui/text';
-import { useLanguageChooser } from '@/hooks/use-language-chooser';
 import { t } from '@/i18n';
 import { openWebPage, webPageUrl, type WebPage } from '@/lib/web-links';
 import { colors } from '@/theme/tokens';
@@ -47,13 +48,14 @@ const INFO: { page: WebPage; icon: LucideIcon; label: () => string }[] = [
 
 /** Bahasa + Pusat Bantuan (baris atas akun tamu). */
 export function AccountPreferences() {
-  const chooseLanguage = useLanguageChooser('/profile');
+  const [languageOpen, setLanguageOpen] = useState(false);
   return (
     <View>
-      <AccountRow icon={Languages} label={t('Menu.language')} onPress={chooseLanguage} />
+      <AccountRow icon={Languages} label={t('Menu.language')} onPress={() => setLanguageOpen(true)} />
       {webPageUrl('/how-to-buy') ? (
         <AccountRow icon={MessageCircleQuestion} label={t('Account.help')} onPress={() => openWebPage('/how-to-buy')} />
       ) : null}
+      <LanguageSheet visible={languageOpen} onClose={() => setLanguageOpen(false)} returnTo="/profile" />
     </View>
   );
 }
