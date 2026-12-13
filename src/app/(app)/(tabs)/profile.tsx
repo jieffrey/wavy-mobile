@@ -153,14 +153,17 @@ function GuestAccount() {
         </Text>
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + 16 }}>
-        <View className="flex-row items-center gap-4 border-b-8 border-muted px-4 py-5">
-          <View className="flex-1 gap-3">
-            <Text className="font-sans-semibold text-sm leading-5 text-foreground">{t('Account.promo')}</Text>
+        <View className="flex-row items-center gap-3 border-b-8 border-muted px-4 py-6">
+          <View className="flex-1 gap-4">
+            <Text className="font-sans-semibold text-lg leading-6 text-foreground">{t('Account.promo')}</Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => router.push('/login')}
-              className="min-h-10 self-start justify-center rounded-lg bg-info px-4 active:opacity-80">
-              <Text className="font-sans-semibold text-xs text-info-foreground">{t('Account.loginCta')}</Text>
+              className="min-h-11 max-w-full self-start justify-center rounded-lg bg-info px-4 active:opacity-80">
+              {/* HP sempit (360): label mengecil sedikit daripada tombol keluar dari kolom teks */}
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} className="font-sans-semibold text-sm text-info-foreground">
+                {t('Account.loginCta')}
+              </Text>
             </Pressable>
           </View>
           <AccountIllustration />
