@@ -1,38 +1,42 @@
+import { router } from 'expo-router';
+import { ArrowLeft } from 'lucide-react-native';
 import { Fragment } from 'react';
-import { ScrollView, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, ScrollView, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BackHeader } from '@/components/ui/back-header';
 import { Text } from '@/components/ui/text';
 import { getTermsParts, type TermsBlock } from '@/content/terms';
 import { getLocale, t } from '@/i18n';
+import { colors } from '@/theme/tokens';
 
-// Syarat dan Ketentuan di dalam app: satu dokumen legal panjang (Pembeli + Kreator Event) yang dibaca
-// dengan scroll, header (kembali + judul) tetap di atas, satu kolom px-7, garis pemisah antarbagian, teks rata kanan-kiri. Isi sama dengan halaman /terms di web.
-const BODY = 'text-[15px] leading-6 text-justify';
+// Syarat dan Ketentuan di dalam app: satu dokumen legal panjang (Pembeli + Kreator Event) yang dibaca dengan scroll.
+// Header tinggi (kembali 28px + judul 26px) tetap di atas; isi satu kolom px-7, rata kiri, garis pemisah antarbagian.
+// Isi sama dengan halaman /terms di web.
+const BODY = 'text-base leading-[26px] text-foreground/80';
 
+/** Nomor/huruf di kolom tetap, isi di kolom sendiri: baris lanjutan sejajar dengan awal teks, bukan nomor. */
 function Marker({ children }: { children: string }) {
-  return <Text className="w-7 font-sans-medium text-[15px] leading-6">{children}</Text>;
+  return <Text className={`w-7 font-sans-medium ${BODY}`}>{children}</Text>;
 }
 
 function Blocks({ blocks }: { blocks: TermsBlock[] }) {
   return blocks.map((b, i) => {
     if (b.type === 'ol') {
       return (
-        <View key={i} className="gap-3">
+        <View key={i} className="gap-5">
           {b.items.map((item, j) => (
             <View key={j} className="flex-row">
               <Marker>{`${j + 1}.`}</Marker>
-              <View className="flex-1 gap-2">
+              <View className="flex-1 gap-3">
                 <Text className={BODY}>{item.text}</Text>
                 {item.sub?.map((s, k) => (
-                  <View key={k} className="flex-row">
+                  <View key={k} className="flex-row pl-1">
                     <Marker>{`${String.fromCharCode(97 + k)}.`}</Marker>
                     <Text className={`flex-1 ${BODY}`}>{s}</Text>
                   </View>
                 ))}
                 {item.paras?.map((s, k) => (
-                  <Text key={k} className={`mt-1 ${BODY}`}>
+                  <Text key={k} className={BODY}>
                     {s}
                   </Text>
                 ))}
@@ -44,17 +48,37 @@ function Blocks({ blocks }: { blocks: TermsBlock[] }) {
     }
     if (b.type === 'h') {
       return (
-        <Text key={i} className="font-sans-bold text-[15px] leading-6">
+        <Text key={i} className="font-sans-bold text-base leading-[26px] text-foreground">
           {b.text}
         </Text>
       );
     }
     return (
-      <Text key={i} className={b.type === 'strong' ? `font-sans-bold ${BODY}` : BODY}>
+      <Text key={i} className={b.type === 'strong' ? `font-sans-bold ${BODY} text-foreground` : BODY}>
         {b.text}
       </Text>
     );
   });
+}
+
+function TermsHeader() {
+  return (
+    <SafeAreaView edges={['top']} className="border-b border-border bg-background">
+      <View className="h-[84px] flex-row items-center gap-3 px-7">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('Common.back')}
+          hitSlop={12}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))}
+          className="-ml-2 h-11 w-11 items-center justify-center rounded-full active:bg-muted">
+          <ArrowLeft color={colors.foreground} size={28} strokeWidth={2.2} />
+        </Pressable>
+        <Text variant="display" className="flex-1 text-[26px] leading-8" numberOfLines={1}>
+          {t('Account.terms')}
+        </Text>
+      </View>
+    </SafeAreaView>
+  );
 }
 
 export default function TermsScreen() {
@@ -62,23 +86,23 @@ export default function TermsScreen() {
   const parts = getTermsParts(getLocale());
   return (
     <View className="flex-1 bg-background">
-      <BackHeader title={t('Account.terms')} fallback="/profile" />
+      <TermsHeader />
       <ScrollView
-        contentContainerClassName="w-full max-w-[720px] self-center px-7 pt-6"
-        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
-        <Text className="text-xs text-muted-foreground">{t('Terms.updated')}</Text>
-
+        contentContainerClassName="w-full max-w-[720px] self-center px-7 pt-8"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 48 }}>
         {parts.map((part, i) => (
           <Fragment key={part.title}>
-            {i > 0 ? <View className="my-8 h-px bg-border" /> : <View className="h-5" />}
-            <View className="gap-4">
-              <Text variant="display" className="text-2xl leading-8">
+            {i > 0 && <View className="my-10 h-px bg-border" />}
+            <View className="gap-6">
+              <Text variant="display" className="text-[34px] leading-[42px] text-foreground/85">
                 {part.title}
               </Text>
               <Blocks blocks={part.intro} />
               {part.sections.map((s) => (
-                <View key={s.title} className="gap-3 pt-3">
-                  <Text className="font-sans-bold text-[17px] leading-6">{s.title}</Text>
+                <View key={s.title} className="gap-5 pt-4">
+                  <Text variant="display" className="text-2xl leading-8">
+                    {s.title}
+                  </Text>
                   <Blocks blocks={s.blocks} />
                 </View>
               ))}

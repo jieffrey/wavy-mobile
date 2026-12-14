@@ -507,9 +507,6 @@ export const en: Messages = {
     staffLogin: 'Sign in as gate staff',
     orders: 'My orders',
   },
-  Terms: {
-    updated: 'Updated December 14, 2026',
-  },
   States: {
     loading: 'Loading...',
     errorTitle: 'Failed to load data',
