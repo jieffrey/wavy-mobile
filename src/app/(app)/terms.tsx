@@ -73,7 +73,12 @@ function TermsHeader() {
           className="-ml-2 h-11 w-11 items-center justify-center rounded-full active:bg-muted">
           <ArrowLeft color={colors.foreground} size={28} strokeWidth={2.2} />
         </Pressable>
-        <Text variant="display" className="flex-1 text-[26px] leading-8" numberOfLines={1}>
+        <Text
+          variant="display"
+          className="flex-1 text-[26px] leading-8"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.75}>
           {t('Account.terms')}
         </Text>
       </View>
