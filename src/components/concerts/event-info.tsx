@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
 import { SeatCategoryNotice } from '@/components/concerts/seat-category-notice';
+import { SeatmapPoster } from '@/components/concerts/seatmap-poster';
 import { Text } from '@/components/ui/text';
 import { t } from '@/i18n';
 import { deviceStorage } from '@/lib/device-storage';
@@ -13,7 +14,7 @@ import { htmlToText } from '@/lib/plain-text';
 import { salesWindow } from '@/lib/sales';
 import { isSeatCategory } from '@/lib/seat-category';
 import { colors } from '@/theme/tokens';
-import type { ConcertDetail, TicketCategory } from '@/types/api';
+import type { ConcertDetail } from '@/types/api';
 
 // Lima bagian info event ala LOKET X (detail konser → daftar menu → halaman info per bagian).
 
@@ -142,43 +143,6 @@ function QA({ q, a, children }: { q: string; a?: string; children?: React.ReactN
   );
 }
 
-const remainingOf = (c: TicketCategory) => c.remaining ?? Math.max(0, c.quota - c.sold);
-
-
-/** Daftar harga per kategori (gaya kartu harga di denah promotor): titik warna, nama, keterangan, harga. */
-function PriceList({ concert }: { concert: ConcertDetail }) {
-  const tones = [colors.primary, colors.highlight, colors.info, colors.success, colors['primary-glow'], colors.warning];
-  if (concert.ticket_categories.length === 0) {
-    return <Text className="text-[13px] text-muted-foreground">{t('EventInfo.seatmap.empty')}</Text>;
-  }
-  return (
-    <View className="gap-2 rounded-xl bg-stage p-4">
-      <Text className="text-center font-sans-semibold text-xs uppercase tracking-widest text-background/70">
-        {t('EventInfo.seatmap.priceList')}
-      </Text>
-      {concert.ticket_categories.map((c, i) => {
-        const soldOut = c.sales_status === 'sold_out' || remainingOf(c) <= 0;
-        return (
-          <View key={c.id} className="flex-row items-center gap-3 rounded-lg border border-background/15 px-3 py-2.5">
-            <View className="h-3.5 w-3.5 rounded-full" style={{ backgroundColor: tones[i % tones.length] }} />
-            <View className="flex-1">
-              <Text className="font-sans-semibold text-sm text-background">{c.name}</Text>
-              {c.benefits ? (
-                <Text className="text-[11px] text-background/60" numberOfLines={1}>
-                  {c.benefits}
-                </Text>
-              ) : null}
-            </View>
-            <Text className={soldOut ? 'text-xs text-background/50' : 'font-sans-semibold text-sm text-background'}>
-              {soldOut ? t('EventInfo.seatmap.soldOut') : formatIDR(c.price)}
-            </Text>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
 /** Satu gambar denah selebar layar, tinggi mengikuti rasio asli (denah & daftar harga promotor bervariasi). */
 function SeatmapImage({ uri, label }: { uri: string; label: string }) {
   const [ratio, setRatio] = useState(4 / 3);
@@ -243,8 +207,7 @@ export function EventInfoContent({ concert, section }: { concert: ConcertDetail;
     }
     return (
       <View className="gap-4">
-        <PriceList concert={concert} />
-        <Text className="text-[13px] leading-5 text-muted-foreground">{t('EventInfo.seatmap.note')}</Text>
+        <SeatmapPoster concert={concert} />
         {seat ? <SeatCategoryNotice eventId={concert.id} /> : null}
       </View>
     );

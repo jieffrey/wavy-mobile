@@ -635,11 +635,12 @@ export const id = {
       feeQ: 'Apakah harga tiket sudah termasuk biaya lain?',
     },
     seatmap: {
+      availableAt: 'Tiket tersedia di',
+      stage: 'PANGGUNG',
       imageAlt: 'Gambar denah {n}',
       priceList: 'Harga per kategori',
       soldOut: 'Habis',
       empty: 'Belum ada kategori tiket untuk event ini.',
-      note: 'Posisi area mengikuti denah dari penyelenggara. Pilih kategori saat checkout.',
     },
     guide: {
       aboutQ: 'Tentang acara',

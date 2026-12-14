@@ -97,6 +97,9 @@ const overlay = {
   scrim: 'rgba(16, 25, 29, 0.55)',
   'scrim-strong': 'rgba(16, 25, 29, 0.85)',
   clear: 'rgba(16, 25, 29, 0)',
+  // navigasi bawah glassmorphism (LOKET X): putih tembus pandang di atas blur, tepi putih tipis
+  glass: 'rgba(255, 255, 255, 0.62)',
+  'glass-border': 'rgba(255, 255, 255, 0.85)',
 };
 
 module.exports = { light, dark, colors: light, radius, fonts, overlay };
