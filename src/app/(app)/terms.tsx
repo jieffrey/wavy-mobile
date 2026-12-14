@@ -9,7 +9,7 @@ import { getTermsParts, type TermsBlock } from '@/content/terms';
 import { getLocale, t } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
-// Syarat dan Ketentuan di dalam app: satu dokumen legal panjang (Pembeli + Kreator Event) yang dibaca dengan scroll.
+// Syarat dan Ketentuan di dalam app: satu dokumen legal panjang (Kreator Event + Pembeli) yang dibaca dengan scroll.
 // Header tinggi (kembali 28px + judul 26px) tetap di atas; isi satu kolom px-7, rata kiri, garis pemisah antarbagian.
 // Isi sama dengan halaman /terms di web.
 const BODY = 'text-base leading-[26px] text-foreground/80';
