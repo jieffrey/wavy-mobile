@@ -37,6 +37,9 @@ const light = {
   // warna dasar gambar latar login web (wavy-next/public/images/login-otp.png, disampel di tengah gambar).
   // Dipakai splash native & latar sebelum gambar termuat, supaya tidak ada kedipan warna lain.
   backdrop: '#FB589C',
+  // detail event ala LOKET X: pita navy di atas sheet & tautan oranye di dalamnya
+  navy: '#1C2654',
+  highlight: '#FF8A3D',
 };
 
 /** Tema gelap (= .dark web). Disalin untuk nanti; belum dipakai layar mana pun. */

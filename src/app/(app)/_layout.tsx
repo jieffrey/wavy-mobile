@@ -3,7 +3,7 @@ import { Stack } from 'expo-router';
 import { useSession } from '@/store/session';
 import { colors } from '@/theme/tokens';
 
-// Layar customer. Tab, detail konser & Pusat Bantuan terbuka untuk tamu; checkout, pesanan, detail tiket, dan notifikasi
+// Layar customer. Tab, detail konser (+ halaman info event) & Pusat Bantuan terbuka untuk tamu; checkout, pesanan, detail tiket, dan notifikasi
 // butuh login (tamu yang membukanya dipindah ke /login).
 export default function AppLayout() {
   const signedIn = useSession().status === 'signed-in';
@@ -11,6 +11,7 @@ export default function AppLayout() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
       <Stack.Screen name="(tabs)" />
       <Stack.Screen name="concerts/[id]/index" />
+      <Stack.Screen name="concerts/[id]/info" />
       <Stack.Screen name="help/index" />
       <Stack.Screen name="help/[id]" />
       <Stack.Protected guard={signedIn} redirectTo="/login">
