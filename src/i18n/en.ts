@@ -634,8 +634,6 @@ export const en: Messages = {
       payA: 'Payment via Midtrans:\n- Bank transfer / Virtual Account\n- QRIS\n- E-wallet\n\nNote: complete your payment within 15 minutes after the order is created.',
       pricesQ: 'Ticket categories & prices',
       feeQ: 'Does the ticket price include other fees?',
-      buy: 'Buy Tickets',
-      login: 'Log In to Buy Tickets',
     },
     seatmap: {
       imageAlt: 'Seat map image {n}',
@@ -667,7 +665,6 @@ export const en: Messages = {
       accessA: 'Accessibility facilities differ per venue. Contact the Wavy team through the Help Center before the event day so we can pass it on to the organizer.',
       reentryQ: 'Is re-entry allowed?',
       reentryA: 'No. Each ticket is valid for a single entry; leaving the event area means you cannot enter again.',
-      help: 'Open Help Center',
     },
   },
   Staff: {

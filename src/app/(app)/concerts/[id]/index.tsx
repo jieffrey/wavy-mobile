@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, CalendarDays, ChevronRight, Clock3, ExternalLink, MapPin, Share2 } from 'lucide-react-native';
+import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -92,6 +93,7 @@ export default function ConcertDetailScreen() {
   const { seen, markSeen } = useSeenSections(id);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const [pinned, setPinned] = useState(false);
   const c = concert.data;
 
   if (concert.loading) {
@@ -141,6 +143,8 @@ export default function ConcertDetailScreen() {
       <ScrollView
         style={{ marginTop: top }}
         showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={(e) => setPinned(e.nativeEvent.contentOffset.y >= sheetTop)}
         refreshControl={
           <RefreshControl
             refreshing={concert.refreshing}
@@ -173,6 +177,14 @@ export default function ConcertDetailScreen() {
           </View>
         </View>
       </ScrollView>
+
+      {/* lembar sudah naik sampai header: pita navy menempel di bawah header, isi lembar tetap bisa digulir (LOKET X) */}
+      {pinned ? (
+        <View className="absolute left-0 right-0" style={{ top }}>
+          <SalesRibbon concert={c} />
+          <View className="-mt-3.5 h-3.5 rounded-t-[18px] bg-background" />
+        </View>
+      ) : null}
 
       {/* header di atas semua lapisan: kembali, judul satu baris, bagikan */}
       <SafeAreaView edges={['top']} className="absolute left-0 right-0 top-0">
