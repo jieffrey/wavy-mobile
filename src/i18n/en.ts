@@ -636,11 +636,12 @@ export const en: Messages = {
       feeQ: 'Does the ticket price include other fees?',
     },
     seatmap: {
+      availableAt: 'Tickets available at',
+      stage: 'STAGE',
       imageAlt: 'Seat map image {n}',
       priceList: 'Price per category',
       soldOut: 'Sold out',
       empty: 'No ticket categories for this event yet.',
-      note: 'Area positions follow the organizer’s seat map. Choose your category at checkout.',
     },
     guide: {
       aboutQ: 'About the event',

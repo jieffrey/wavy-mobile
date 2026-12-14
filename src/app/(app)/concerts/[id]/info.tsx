@@ -5,6 +5,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EventInfoContent, SECTIONS, SectionGlyph, SectionIcon, sectionOf, useSeenSections, type SectionId } from '@/components/concerts/event-info';
+import { GlassNavBar, TAB_BAR_SPACE } from '@/components/navigation/floating-tab-bar';
 import { BackHeader } from '@/components/ui/back-header';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { ErrorState, LoadingState } from '@/components/ui/states';
@@ -82,7 +83,7 @@ export default function EventInfoScreen() {
         </View>
       </SafeAreaView>
 
-      <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
+      <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + insets.bottom }}>
         <View className="flex-row items-center gap-3 px-4 pb-4 pt-5">
           <View className="h-6 w-1 rounded-full bg-navy" />
           <Text className="flex-1 font-sans-medium text-[15px] text-foreground">{t(`EventInfo.menu.${section}.title`)}</Text>
@@ -92,6 +93,8 @@ export default function EventInfoScreen() {
           <EventInfoContent concert={c} section={section} />
         </View>
       </ScrollView>
+
+      <GlassNavBar />
 
       <BottomSheet visible={picker} onClose={() => setPicker(false)} accessibilityLabel={t('EventInfo.sections')}>
         <View className="px-4 pb-2">
