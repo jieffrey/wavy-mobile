@@ -1,89 +1,98 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { Building2, CalendarDays, MapPin, Mic2, Star, UserRound } from 'lucide-react-native';
-import type { ReactNode } from 'react';
 import { Image } from 'expo-image';
-import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { ArrowLeft, CalendarDays, ChevronRight, Clock3, ExternalLink, MapPin, Share2 } from 'lucide-react-native';
+import { Pressable, RefreshControl, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BuyBar } from '@/components/concerts/buy-bar';
+import { SECTIONS, SectionIcon, useSeenSections, type SectionId } from '@/components/concerts/event-info';
 import { BackHeader } from '@/components/ui/back-header';
-import { Button } from '@/components/ui/button';
-import { SalesBadge } from '@/components/ui/badge';
-import { CollapsibleText } from '@/components/ui/collapsible-text';
 import { EventPoster } from '@/components/ui/event-poster';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { useConcert } from '@/hooks/use-concert';
 import { t } from '@/i18n';
-import { cn } from '@/lib/cn';
-import { formatDate, formatIDR, formatTime } from '@/lib/format';
-import { htmlToText } from '@/lib/plain-text';
-import { salesWindow } from '@/lib/sales';
+import { formatDate, formatTime } from '@/lib/format';
 import { useSession } from '@/store/session';
 import { colors } from '@/theme/tokens';
-import type { TicketCategory } from '@/types/api';
-import { isSeatCategory } from '@/lib/seat-category';
-import { SeatCategoryNotice } from '@/components/concerts/seat-category-notice';
+import type { ConcertDetail } from '@/types/api';
 
-/** rasio banner event (LOKET 724 x 340, ±2,13 : 1) */
-const BANNER_RATIO = 724 / 340;
+// Detail konser meniru LOKET X: latar poster diblur, judul di header, poster vertikal di tengah, lalu lembar putih
+// berpita navy yang bisa digeser naik menutupi poster. Isinya kartu jadwal & lokasi dan lima menu info
+// (Info Penjualan Tiket, Denah Kursi, Panduan Event, Panduan Check-In, Ada Pertanyaan?) dengan titik merah sampai
+// dibuka. Tiap menu membuka halaman info (concerts/[id]/info). Pembelian lewat tautan di pita navy.
 
-function InfoRow({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
+const HEADER_H = 56;
+
+/** Pita navy di atas lembar: status penjualan + tautan beli (oranye) seperti "New event is here! View Ticket Info". */
+function SalesRibbon({ concert }: { concert: ConcertDetail }) {
+  const signedIn = useSession().status === 'signed-in';
+  const status = concert.sales_status;
+  const open = status === 'open' && concert.ticket_categories.length > 0;
+  const lead =
+    status === 'open'
+      ? t('EventInfo.banner.open')
+      : status === 'sold_out'
+        ? t('EventInfo.banner.soldOut')
+        : status === 'upcoming'
+          ? t('EventInfo.banner.soon')
+          : t('EventInfo.banner.closed');
+  const onPress = () => {
+    if (!open) {
+      router.push({ pathname: '/concerts/[id]/info', params: { id: String(concert.id), section: 'sales' } });
+      return;
+    }
+    if (signedIn) router.push({ pathname: '/concerts/[id]/checkout', params: { id: String(concert.id) } });
+    else router.push('/login');
+  };
   return (
-    <View className="flex-row items-start gap-3">
-      <View className="h-9 w-9 items-center justify-center rounded-lg bg-muted">{icon}</View>
-      <View className="flex-1">
-        <Text variant="label" className="text-[10px]">
-          {label}
-        </Text>
-        <Text className="font-sans-medium">{value}</Text>
-      </View>
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      className="h-[60px] flex-row items-start justify-center gap-1 rounded-t-[18px] bg-navy pt-3.5">
+      <Text className="text-[13px] text-background">{lead}</Text>
+      <Text className="font-sans-medium text-[13px] text-highlight">
+        {open ? t('EventInfo.banner.cta') : t('EventInfo.banner.ctaInfo')}
+      </Text>
+      <ExternalLink color={colors.highlight} size={15} style={{ marginTop: 2 }} />
+    </Pressable>
+  );
+}
+
+function InfoLine({ icon, children }: { icon: React.ReactNode; children: string }) {
+  return (
+    <View className="flex-row items-start gap-2.5">
+      <View className="pt-[3px]">{icon}</View>
+      <Text className="flex-1 text-[13px] leading-5 text-foreground">{children}</Text>
     </View>
   );
 }
 
-function remainingOf(c: TicketCategory) {
-  return c.remaining ?? Math.max(0, c.quota - c.sold);
-}
-
-function CategoryRow({ category }: { category: TicketCategory }) {
-  const status = category.sales_status;
-  const soldOut = status === 'sold_out' || remainingOf(category) <= 0;
-  const period = salesWindow(category.sales_start_at, category.sales_end_at);
+function MenuRow({ id, seen, last, onPress }: { id: SectionId; seen: boolean; last: boolean; onPress: () => void }) {
   return (
-    <View className={cn('gap-2 rounded-xl border border-border bg-surface p-4', soldOut && 'opacity-60')}>
-      <View className="flex-row items-start justify-between gap-3">
-        <Text variant="display" className="flex-1 text-base">
-          {category.name}
-        </Text>
-        {status && status !== 'open' ? <SalesBadge status={status} /> : null}
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      className={`flex-row items-center gap-4 py-4 active:opacity-70 ${last ? '' : 'border-b border-border'}`}>
+      <SectionIcon id={id} />
+      <View className="flex-1 gap-0.5">
+        <Text className="font-sans-semibold text-[15px] text-foreground">{t(`EventInfo.menu.${id}.title`)}</Text>
+        <Text className="text-[12.5px] text-muted-foreground">{t(`EventInfo.menu.${id}.sub`)}</Text>
       </View>
-      {category.benefits ? <Text className="text-xs text-muted-foreground">{category.benefits}</Text> : null}
-      {period ? (
-        <Text variant="mono" className="text-[11px] text-muted-foreground">
-          {t('ConcertDetail.categoryPeriod', { period })}
-        </Text>
+      {!seen ? (
+        <View accessibilityLabel={t('EventInfo.newDot')} className="h-2.5 w-2.5 rounded-full bg-destructive" />
       ) : null}
-      <View className="flex-row items-end justify-between">
-        <Text variant="mono" className="font-mono-semibold text-base">
-          {formatIDR(category.price)}
-        </Text>
-        <Text variant="mono" className="text-xs text-muted-foreground">
-          {t('Common.remaining', { count: remainingOf(category) })}
-        </Text>
-      </View>
-      {isSeatCategory(category) ? <SeatCategoryNotice eventId={category.event_id} /> : null}
-    </View>
+      <ChevronRight color={colors.foreground} size={20} />
+    </Pressable>
   );
 }
 
 export default function ConcertDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const concert = useConcert(id);
-  const signedIn = useSession().status === 'signed-in';
+  const { seen, markSeen } = useSeenSections(id);
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const c = concert.data;
-  // poster maks ±48% tinggi layar (dan tetap ≤ 460): judul & info terlihat tanpa harus scroll dulu
-  const { height } = useWindowDimensions();
-  const posterMax = Math.min(460, Math.round(height * 0.48));
 
   if (concert.loading) {
     return (
@@ -102,144 +111,96 @@ export default function ConcertDetailScreen() {
     );
   }
 
-  const window = salesWindow(c.sales_start_at, c.sales_end_at);
-  const lineup = (c.lineup ?? []).filter((a) => a.id !== c.artist_id);
-  const description = htmlToText(c.description);
-  const terms = htmlToText(c.terms_conditions) || t('ConcertDetail.defaultTerms');
+  const poster = c.poster_url || c.banner_url || null;
+  // poster 4:5 selebar ±62% layar, tapi tidak lebih tinggi dari ±46% layar supaya pita navy terlihat di layar pertama
+  const posterW = Math.round(Math.min(width * 0.62, (height * 0.46) / 1.25));
+  const posterH = Math.round(posterW * 1.25);
+  const top = insets.top + HEADER_H;
+  const sheetTop = 8 + posterH + 22;
+  const open = (section: SectionId) => {
+    markSeen(section);
+    router.push({ pathname: '/concerts/[id]/info', params: { id: String(c.id), section } });
+  };
 
   return (
-    <View className="flex-1 bg-background">
-      <BackHeader title={c.title} />
+    <View className="flex-1 bg-stage">
+      {/* latar: poster diblur penuh layar, digelapkan tipis supaya judul putih terbaca */}
+      {poster ? <Image source={{ uri: poster }} contentFit="cover" blurRadius={45} style={StyleSheet.absoluteFill} /> : null}
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: `${colors.stage}66` }]} />
+
+      {/* poster tetap di tempat; lembar putih menutupinya saat digulir naik */}
+      <View className="absolute left-0 right-0 items-center" style={{ top: top + 8 }}>
+        <EventPoster
+          src={poster}
+          title={c.title}
+          size="lg"
+          style={{ width: posterW, height: posterH, borderRadius: 14, overflow: 'hidden' }}
+        />
+      </View>
+
       <ScrollView
-        contentContainerClassName="pb-8"
+        style={{ marginTop: top }}
+        showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={concert.refreshing}
             onRefresh={concert.refresh}
-            tintColor={colors.primary}
+            tintColor={colors.background}
             colors={[colors.primary]}
           />
         }>
-        {/* Hierarchical (DESIGN §4): gambar selebar layar → info → tiket. Banner landscape tampil utuh sesuai rasionya
-            (tanpa bar hitam / celah putih); tanpa banner → poster vertikal utuh di atas latar poster yang diblur. */}
-        {c.banner_url ? (
-          <EventPoster src={c.banner_url} title={c.title} size="lg" className="w-full" style={{ aspectRatio: BANNER_RATIO }} />
-        ) : (
-          c.poster_url ? (
-            <View className="w-full overflow-hidden bg-stage" style={{ height: posterMax }}>
-              <Image source={{ uri: c.poster_url }} contentFit="cover" blurRadius={40} style={StyleSheet.absoluteFill} />
-              <View style={[StyleSheet.absoluteFill, { backgroundColor: `${colors.stage}59` }]} />
-              <Image source={{ uri: c.poster_url }} contentFit="contain" accessibilityLabel={c.title} style={StyleSheet.absoluteFill} />
-            </View>
-          ) : (
-            <EventPoster src={null} title={c.title} size="lg" className="w-full" style={{ height: posterMax }} />
-          )
-        )}
-
-        <View className="gap-5 px-4 pt-4">
-          <View className="gap-2">
-            <View className="flex-row flex-wrap items-center gap-2">
-              <SalesBadge status={c.sales_status} />
-              {c.category ? (
-                <View className="rounded-md bg-info-subtle px-3 py-1">
-                  <Text className="text-xs text-info">{c.category}</Text>
-                </View>
-              ) : null}
-            </View>
-            <Text variant="display" className="text-2xl leading-8" accessibilityRole="header">
-              {c.title}
-            </Text>
-            {c.review_count > 0 ? (
-              <View className="flex-row items-center gap-1">
-                <Star color={colors.warning} fill={colors.warning} size={14} />
-                <Text variant="mono" className="text-xs text-muted-foreground">
-                  {t('ConcertDetail.rating', { rating: Number(c.avg_rating).toFixed(1), count: c.review_count })}
-                </Text>
-              </View>
-            ) : null}
-            {window ? <Text className="text-xs text-muted-foreground">{window}</Text> : null}
+        <View style={{ height: sheetTop }} pointerEvents="none" />
+        <SalesRibbon concert={c} />
+        <View
+          className="-mt-3.5 rounded-t-[18px] bg-background px-4 pt-3"
+          style={{ minHeight: height - top, paddingBottom: insets.bottom + 24 }}>
+          <View className="mb-5 h-1 w-9 self-center rounded-full bg-input" />
+          <View className="gap-2 rounded-xl bg-muted/60 px-4 py-3.5">
+            <InfoLine icon={<CalendarDays color={colors['muted-foreground']} size={14} />}>{formatDate(c.date)}</InfoLine>
+            <InfoLine icon={<Clock3 color={colors['muted-foreground']} size={14} />}>{`${formatTime(c.date)} WIB`}</InfoLine>
+            {c.venue ? <InfoLine icon={<MapPin color={colors['muted-foreground']} size={14} />}>{c.venue}</InfoLine> : null}
           </View>
-
-          <View className="gap-3 rounded-xl border border-border p-4">
-            <InfoRow
-              icon={<CalendarDays color={colors.foreground} size={18} />}
-              label={t('ConcertDetail.schedule')}
-              value={`${formatDate(c.date, { weekday: 'long', month: 'long' })} · ${formatTime(c.date)} WIB`}
-            />
-            {c.venue ? (
-              <InfoRow
-                icon={<MapPin color={colors.foreground} size={18} />}
-                label={t('ConcertDetail.venue')}
-                value={c.venue}
+          <View className="mt-2">
+            {SECTIONS.map((s, i) => (
+              <MenuRow
+                key={s.id}
+                id={s.id}
+                seen={seen.includes(s.id)}
+                last={i === SECTIONS.length - 1}
+                onPress={() => open(s.id)}
               />
-            ) : null}
-            {c.artist_name ? (
-              <InfoRow
-                icon={<UserRound color={colors.foreground} size={18} />}
-                label={t('ConcertDetail.artist')}
-                value={c.artist_name}
-              />
-            ) : null}
-            {lineup.length ? (
-              <InfoRow
-                icon={<Mic2 color={colors.foreground} size={18} />}
-                label={t('ConcertDetail.lineup')}
-                value={lineup.map((a) => a.name).join(', ')}
-              />
-            ) : null}
-            {c.organizer?.name ? (
-              <InfoRow
-                icon={<Building2 color={colors.foreground} size={18} />}
-                label={t('ConcertDetail.organizer')}
-                value={c.organizer.name}
-              />
-            ) : null}
-          </View>
-
-          <View className="gap-3">
-            <Text variant="display" className="text-xl" accessibilityRole="header">
-              {t('ConcertDetail.ticketsTitle')}
-            </Text>
-            {c.ticket_categories.length === 0 ? (
-              <Text className="text-muted-foreground">{t('ConcertDetail.noCategories')}</Text>
-            ) : (
-              c.ticket_categories.map((cat) => <CategoryRow key={cat.id} category={cat} />)
-            )}
-          </View>
-
-          {description ? (
-            <View className="gap-2">
-              <Text variant="display" className="text-xl" accessibilityRole="header">
-                {t('ConcertDetail.descTitle')}
-              </Text>
-              <CollapsibleText text={description} />
-            </View>
-          ) : null}
-
-          <View className="gap-2">
-            <Text variant="display" className="text-xl" accessibilityRole="header">
-              {t('ConcertDetail.termsTitle')}
-            </Text>
-            <CollapsibleText text={terms} lines={4} />
+            ))}
           </View>
         </View>
       </ScrollView>
-      <BuyBar
-        concert={c}
-        action={
-          <Button
-            label={t('Sales.buy')}
-            disabled={c.sales_status !== 'open' || c.ticket_categories.length === 0}
-            onPress={() =>
-              // tamu: masuk dulu (checkout butuh akun), lalu buka lagi event ini dari Beranda
-              signedIn
-                ? router.push({ pathname: '/concerts/[id]/checkout', params: { id: String(c.id) } })
-                : router.push('/login')
-            }
-            className="px-6"
-          />
-        }
-      />
+
+      {/* header di atas semua lapisan: kembali, judul satu baris, bagikan */}
+      <SafeAreaView edges={['top']} className="absolute left-0 right-0 top-0">
+        <View className="flex-row items-center gap-2 px-2" style={{ height: HEADER_H }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('Common.back')}
+            hitSlop={8}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+            className="h-11 w-11 items-center justify-center rounded-full active:bg-background/10">
+            <ArrowLeft color={colors.background} size={22} />
+          </Pressable>
+          <Text
+            className="flex-1 font-sans-medium text-[17px] text-background"
+            numberOfLines={1}
+            accessibilityRole="header">
+            {c.title}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('EventInfo.share')}
+            hitSlop={8}
+            onPress={() => Share.share({ message: t('EventInfo.shareMessage', { title: c.title }) }).catch(() => undefined)}
+            className="h-11 w-11 items-center justify-center rounded-full active:bg-background/10">
+            <Share2 color={colors.background} size={20} />
+          </Pressable>
+        </View>
+      </SafeAreaView>
     </View>
   );
 }
