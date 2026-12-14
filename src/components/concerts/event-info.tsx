@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { MapPin, Megaphone, MessageCircleQuestion, Ticket, TicketCheck, type LucideIcon } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
@@ -190,6 +191,23 @@ function PriceList({ concert }: { concert: ConcertDetail }) {
   );
 }
 
+/** Satu gambar denah selebar layar, tinggi mengikuti rasio asli (denah & daftar harga promotor bervariasi). */
+function SeatmapImage({ uri, label }: { uri: string; label: string }) {
+  const [ratio, setRatio] = useState(4 / 3);
+  return (
+    <Image
+      source={{ uri }}
+      accessibilityLabel={label}
+      contentFit="contain"
+      transition={150}
+      onLoad={(e) => {
+        if (e.source.width && e.source.height) setRatio(e.source.width / e.source.height);
+      }}
+      style={{ width: '100%', aspectRatio: ratio, borderRadius: 12 }}
+    />
+  );
+}
+
 /** Isi satu bagian info event. */
 export function EventInfoContent({ concert, section }: { concert: ConcertDetail; section: SectionId }) {
   if (section === 'sales') {
@@ -224,8 +242,13 @@ export function EventInfoContent({ concert, section }: { concert: ConcertDetail;
   }
   if (section === 'seatmap') {
     const seat = concert.ticket_categories.find(isSeatCategory);
+    const images = concert.seatmap?.images ?? [];
     return (
       <View className="gap-4">
+        {concert.seatmap?.name ? <Text className="text-[13px] text-muted-foreground">{concert.seatmap.name}</Text> : null}
+        {images.map((uri, i) => (
+          <SeatmapImage key={`${uri}-${i}`} uri={uri} label={t('EventInfo.seatmap.imageAlt', { n: i + 1 })} />
+        ))}
         <PriceList concert={concert} />
         <Text className="text-[13px] leading-5 text-muted-foreground">{t('EventInfo.seatmap.note')}</Text>
         {seat ? <SeatCategoryNotice eventId={concert.id} /> : null}

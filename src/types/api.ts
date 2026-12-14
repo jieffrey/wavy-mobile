@@ -59,6 +59,10 @@ export interface ConcertDetail extends Concert {
   sales_status: SalesStatus;
   sales_start_at: string | null;
   sales_end_at: string | null;
+  /** jam selesai opsional (backend migration 022); null = hanya jam mulai */
+  end_date?: string | null;
+  /** gambar denah kursi & daftar harga dari EO; null = belum ada */
+  seatmap?: { name: string; images: string[] } | null;
   ticket_categories: TicketCategory[];
   /** EO penyelenggara (v3) */
   organizer?: { id: number; name: string };

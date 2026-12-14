@@ -637,6 +637,7 @@ export const id = {
       login: 'Masuk untuk Beli Tiket',
     },
     seatmap: {
+      imageAlt: 'Gambar denah {n}',
       priceList: 'Harga per kategori',
       soldOut: 'Habis',
       empty: 'Belum ada kategori tiket untuk event ini.',
