@@ -25,6 +25,17 @@ export function formatTime(iso: string | null | undefined): string {
   return d.toLocaleTimeString(tag(), { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: TZ });
 }
 
+/**
+ * Jam event ala LOKET X: "20:00 - 22:30 WIB", atau "20:00 WIB" bila jam selesai belum diisi.
+ * Selalu titik dua (bukan "20.00" bawaan id-ID) supaya sama di kedua bahasa.
+ */
+export function formatTimeRange(start: string | null | undefined, end?: string | null): string {
+  const clock = (iso: string) => formatTime(iso).replace('.', ':');
+  if (!start || formatTime(start) === '-') return '-';
+  const to = end && formatTime(end) !== '-' ? ` - ${clock(end)}` : '';
+  return `${clock(start)}${to} WIB`;
+}
+
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return '-';
   return `${formatDate(iso)} · ${formatTime(iso)} WIB`;

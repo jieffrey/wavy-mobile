@@ -638,6 +638,7 @@ export const en: Messages = {
       login: 'Log In to Buy Tickets',
     },
     seatmap: {
+      imageAlt: 'Seat map image {n}',
       priceList: 'Price per category',
       soldOut: 'Sold out',
       empty: 'No ticket categories for this event yet.',

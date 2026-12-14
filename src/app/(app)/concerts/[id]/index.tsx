@@ -11,7 +11,7 @@ import { ErrorState, LoadingState } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { useConcert } from '@/hooks/use-concert';
 import { t } from '@/i18n';
-import { formatDate, formatTime } from '@/lib/format';
+import { formatDate, formatTimeRange } from '@/lib/format';
 import { useSession } from '@/store/session';
 import { colors } from '@/theme/tokens';
 import type { ConcertDetail } from '@/types/api';
@@ -157,7 +157,7 @@ export default function ConcertDetailScreen() {
           <View className="mb-5 h-1 w-9 self-center rounded-full bg-input" />
           <View className="gap-2 rounded-xl bg-muted/60 px-4 py-3.5">
             <InfoLine icon={<CalendarDays color={colors['muted-foreground']} size={14} />}>{formatDate(c.date)}</InfoLine>
-            <InfoLine icon={<Clock3 color={colors['muted-foreground']} size={14} />}>{`${formatTime(c.date)} WIB`}</InfoLine>
+            <InfoLine icon={<Clock3 color={colors['muted-foreground']} size={14} />}>{formatTimeRange(c.date, c.end_date)}</InfoLine>
             {c.venue ? <InfoLine icon={<MapPin color={colors['muted-foreground']} size={14} />}>{c.venue}</InfoLine> : null}
           </View>
           <View className="mt-2">
