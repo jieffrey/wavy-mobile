@@ -633,8 +633,6 @@ export const id = {
       payA: 'Pembayaran lewat Midtrans:\n- Transfer bank / Virtual Account\n- QRIS\n- E-wallet\n\nCatatan: selesaikan pembayaran dalam 15 menit setelah pesanan dibuat.',
       pricesQ: 'Kategori & harga tiket',
       feeQ: 'Apakah harga tiket sudah termasuk biaya lain?',
-      buy: 'Beli Tiket',
-      login: 'Masuk untuk Beli Tiket',
     },
     seatmap: {
       imageAlt: 'Gambar denah {n}',
@@ -666,7 +664,6 @@ export const id = {
       accessA: 'Fasilitas aksesibilitas berbeda tiap venue. Hubungi tim Wavy lewat Pusat Bantuan sebelum hari acara supaya kami bantu teruskan ke penyelenggara.',
       reentryQ: 'Apakah boleh keluar-masuk venue?',
       reentryA: 'Tidak. Setiap tiket hanya berlaku untuk satu kali masuk; keluar dari area acara berarti tidak bisa masuk lagi.',
-      help: 'Buka Pusat Bantuan',
     },
   },
   Staff: {

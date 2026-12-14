@@ -1,11 +1,10 @@
 import { Image } from 'expo-image';
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { MapPin, Megaphone, MessageCircleQuestion, Ticket, TicketCheck, type LucideIcon } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
 import { SeatCategoryNotice } from '@/components/concerts/seat-category-notice';
-import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { t } from '@/i18n';
 import { deviceStorage } from '@/lib/device-storage';
@@ -13,7 +12,6 @@ import { formatIDR } from '@/lib/format';
 import { htmlToText } from '@/lib/plain-text';
 import { salesWindow } from '@/lib/sales';
 import { isSeatCategory } from '@/lib/seat-category';
-import { useSession } from '@/store/session';
 import { colors } from '@/theme/tokens';
 import type { ConcertDetail, TicketCategory } from '@/types/api';
 
@@ -22,22 +20,27 @@ import type { ConcertDetail, TicketCategory } from '@/types/api';
 export type SectionId = 'sales' | 'seatmap' | 'guide' | 'checkin' | 'faq';
 
 export const SECTIONS: { id: SectionId; icon: LucideIcon; tone: string }[] = [
-  { id: 'sales', icon: Ticket, tone: colors.info },
-  { id: 'seatmap', icon: MapPin, tone: colors.info },
+  { id: 'sales', icon: Ticket, tone: colors.navy },
+  { id: 'seatmap', icon: MapPin, tone: colors.navy },
   { id: 'guide', icon: Megaphone, tone: colors.highlight },
-  { id: 'checkin', icon: TicketCheck, tone: colors.info },
+  { id: 'checkin', icon: TicketCheck, tone: colors.navy },
   { id: 'faq', icon: MessageCircleQuestion, tone: colors.navy },
 ];
 
 export const sectionOf = (id: string | undefined) => SECTIONS.find((s) => s.id === id) ?? SECTIONS[0];
 
-/** Kotak ikon berwarna di daftar menu & lembar pilihan bagian. */
-export function SectionIcon({ id, size = 20 }: { id: SectionId; size?: number }) {
+/** Ikon bagian versi isi penuh (badan berwarna, garis putih) seperti ikon LOKET X. */
+export function SectionGlyph({ id, size = 20 }: { id: SectionId; size?: number }) {
   const s = sectionOf(id);
   const Icon = s.icon;
+  return <Icon color={colors.background} fill={s.tone} strokeWidth={1.6} size={size} />;
+}
+
+/** Kotak ikon di daftar menu & lembar pilihan bagian. */
+export function SectionIcon({ id, size = 22 }: { id: SectionId; size?: number }) {
   return (
     <View className="h-10 w-10 items-center justify-center rounded-lg bg-muted">
-      <Icon color={s.tone} size={size} />
+      <SectionGlyph id={id} size={size} />
     </View>
   );
 }
@@ -114,13 +117,13 @@ function Answer({ text }: { text: string }) {
             <View key={i} className="gap-1 pl-1">
               {g.lines.map((l, k) => (
                 <View key={k} className="flex-row gap-2">
-                  <Text className="text-[13px] leading-5 text-muted-foreground">•</Text>
-                  <Text className="flex-1 text-[13px] leading-5 text-muted-foreground">{l.replace(/^\s*[-•]\s+/, '')}</Text>
+                  <Text className="text-[13px] leading-5 text-foreground/80">•</Text>
+                  <Text className="flex-1 text-[13px] leading-5 text-foreground/80">{l.replace(/^\s*[-•]\s+/, '')}</Text>
                 </View>
               ))}
             </View>
           ) : (
-            <Text key={i} className="text-[13px] leading-5 text-muted-foreground">
+            <Text key={i} className="text-[13px] leading-5 text-foreground/80">
               {g.lines.join('\n')}
             </Text>
           ),
@@ -141,21 +144,6 @@ function QA({ q, a, children }: { q: string; a?: string; children?: React.ReactN
 
 const remainingOf = (c: TicketCategory) => c.remaining ?? Math.max(0, c.quota - c.sold);
 
-/** Tombol beli di akhir Info Penjualan: tamu diarahkan masuk dulu (checkout butuh akun). */
-function BuyButton({ concert }: { concert: ConcertDetail }) {
-  const signedIn = useSession().status === 'signed-in';
-  if (concert.sales_status !== 'open' || concert.ticket_categories.length === 0) return null;
-  return (
-    <Button
-      label={signedIn ? t('EventInfo.sales.buy') : t('EventInfo.sales.login')}
-      onPress={() =>
-        signedIn
-          ? router.push({ pathname: '/concerts/[id]/checkout', params: { id: String(concert.id) } })
-          : router.push('/login')
-      }
-    />
-  );
-}
 
 /** Daftar harga per kategori (gaya kartu harga di denah promotor): titik warna, nama, keterangan, harga. */
 function PriceList({ concert }: { concert: ConcertDetail }) {
@@ -203,7 +191,7 @@ function SeatmapImage({ uri, label }: { uri: string; label: string }) {
       onLoad={(e) => {
         if (e.source.width && e.source.height) setRatio(e.source.width / e.source.height);
       }}
-      style={{ width: '100%', aspectRatio: ratio, borderRadius: 12 }}
+      style={{ width: '100%', aspectRatio: ratio, borderRadius: 10 }}
     />
   );
 }
@@ -236,19 +224,25 @@ export function EventInfoContent({ concert, section }: { concert: ConcertDetail;
           </View>
         </QA>
         <QA q={t('EventInfo.sales.feeQ')} a={t('Checkout.priceNote')} />
-        <BuyButton concert={concert} />
       </View>
     );
   }
   if (section === 'seatmap') {
     const seat = concert.ticket_categories.find(isSeatCategory);
     const images = concert.seatmap?.images ?? [];
+    // seperti LOKET X: denah & daftar harga dari promotor ditumpuk apa adanya; tanpa gambar, daftar harga Wavy
+    if (images.length) {
+      return (
+        <View className="gap-3">
+          {images.map((uri, i) => (
+            <SeatmapImage key={`${uri}-${i}`} uri={uri} label={t('EventInfo.seatmap.imageAlt', { n: i + 1 })} />
+          ))}
+          {seat ? <SeatCategoryNotice eventId={concert.id} /> : null}
+        </View>
+      );
+    }
     return (
       <View className="gap-4">
-        {concert.seatmap?.name ? <Text className="text-[13px] text-muted-foreground">{concert.seatmap.name}</Text> : null}
-        {images.map((uri, i) => (
-          <SeatmapImage key={`${uri}-${i}`} uri={uri} label={t('EventInfo.seatmap.imageAlt', { n: i + 1 })} />
-        ))}
         <PriceList concert={concert} />
         <Text className="text-[13px] leading-5 text-muted-foreground">{t('EventInfo.seatmap.note')}</Text>
         {seat ? <SeatCategoryNotice eventId={concert.id} /> : null}
@@ -282,7 +276,6 @@ export function EventInfoContent({ concert, section }: { concert: ConcertDetail;
       <QA q={t('EventInfo.faq.refundQ')} a={t('Help.faq.refund.a')} />
       <QA q={t('EventInfo.faq.accessQ')} a={t('EventInfo.faq.accessA')} />
       <QA q={t('EventInfo.faq.reentryQ')} a={t('EventInfo.faq.reentryA')} />
-      <Button label={t('EventInfo.faq.help')} variant="outline" onPress={() => router.push('/help')} />
     </View>
   );
 }
