@@ -41,11 +41,11 @@ export function AccountRow({
   );
 }
 
-const INFO: { page: WebPage; icon: LucideIcon; label: () => string }[] = [
-  { page: '/about', icon: Info, label: () => t('Account.about') },
-  { page: '/terms', icon: FileText, label: () => t('Account.terms') },
-  { page: '/privacy', icon: ShieldCheck, label: () => t('Account.privacy') },
-];
+/** Tentang & Privasi membuka website (disembunyikan tanpa EXPO_PUBLIC_WEB_URL); Syarat dan Ketentuan layar di app. */
+function WebRow({ page, icon, label }: { page: WebPage; icon: LucideIcon; label: string }) {
+  if (!webPageUrl(page)) return null;
+  return <AccountRow icon={icon} label={label} onPress={() => openWebPage(page)} />;
+}
 
 /** Bahasa + Pusat Bantuan (baris atas akun tamu). */
 export function AccountPreferences() {
@@ -59,13 +59,13 @@ export function AccountPreferences() {
   );
 }
 
-/** Tentang, Syarat, Privasi (halaman website). */
+/** Tentang, Syarat dan Ketentuan, Privasi. */
 export function AccountInfoLinks() {
   return (
     <View>
-      {INFO.filter((i) => webPageUrl(i.page)).map((i) => (
-        <AccountRow key={i.page} icon={i.icon} label={i.label()} onPress={() => openWebPage(i.page)} />
-      ))}
+      <WebRow page="/about" icon={Info} label={t('Account.about')} />
+      <AccountRow icon={FileText} label={t('Account.terms')} onPress={() => router.push('/terms')} />
+      <WebRow page="/privacy" icon={ShieldCheck} label={t('Account.privacy')} />
     </View>
   );
 }
