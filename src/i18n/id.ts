@@ -506,6 +506,9 @@ export const id = {
     staffLogin: 'Masuk sebagai petugas',
     orders: 'Pesanan saya',
   },
+  Terms: {
+    updated: 'Diperbarui 14 Desember 2026',
+  },
   States: {
     loading: 'Memuat...',
     errorTitle: 'Gagal memuat data',
