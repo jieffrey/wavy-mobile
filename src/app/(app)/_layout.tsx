@@ -24,7 +24,8 @@ export default function AppLayout() {
         <Stack.Screen name="orders/[id]/simulate" />
         <Stack.Screen name="tickets/[id]" />
         <Stack.Screen name="notifications" />
-        <Stack.Screen name="ticket-activities" />
+        <Stack.Screen name="ticket-activities/index" />
+        <Stack.Screen name="ticket-activities/history" />
         {/* Akun: Detail Akun, Edit Profil, Hapus Akun (email -> OTP -> konfirmasi) */}
         <Stack.Screen name="account/index" />
         <Stack.Screen name="account/edit" />

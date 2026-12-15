@@ -1,18 +1,16 @@
 import { router } from 'expo-router';
-import { ArrowDownToLine, History, Send, ShoppingBag, type LucideIcon } from 'lucide-react-native';
-import { FlatList, Pressable, RefreshControl, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ArrowDownToLine, ReceiptText, Send, ShoppingBag, type LucideIcon } from 'lucide-react-native';
+import { Pressable, View } from 'react-native';
 
-import { BackHeader } from '@/components/ui/back-header';
 import { OrderStatusBadge } from '@/components/ui/badge';
-import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
-import { useApiResource } from '@/hooks/use-api-resource';
 import { t } from '@/i18n';
-import { apiGet } from '@/lib/api';
-import { formatDateTime } from '@/lib/format';
+import { cn } from '@/lib/cn';
+import { formatDateTime, formatIDR } from '@/lib/format';
 import { colors } from '@/theme/tokens';
-import type { TicketActivity } from '@/types/api';
+import type { OrderRefund, TicketActivity } from '@/types/api';
+
+// Baris daftar Aktivitas Tiket (pembelian, transfer, pengembalian dana). Data asli dari backend.
 
 const ICON: Record<TicketActivity['type'], LucideIcon> = {
   purchase: ShoppingBag,
@@ -43,7 +41,7 @@ function openActivity(a: TicketActivity) {
     router.push({ pathname: '/tickets/[id]', params: { id: String(a.ticket_id) } });
 }
 
-function ActivityRow({ item }: { item: TicketActivity }) {
+export function ActivityRow({ item }: { item: TicketActivity }) {
   const Icon = ICON[item.type];
   const detail = detailOf(item);
   const pressable = item.type !== 'transfer_out';
@@ -85,43 +83,45 @@ function ActivityRow({ item }: { item: TicketActivity }) {
   );
 }
 
-/** Aktivitas Tiket: pembelian (status pesanan terkini) & transfer tiket keluar/masuk dari GET /me/ticket-activities. */
-export default function TicketActivitiesScreen() {
-  const insets = useSafeAreaInsets();
-  const activities = useApiResource('ticket-activities', () => apiGet<TicketActivity[]>('/me/ticket-activities'));
-  const data = activities.data ?? [];
-
+/** Pengembalian dana dari pesanan (payment_refunds); dibuka = detail pesanan. */
+export function RefundRow({ refund }: { refund: OrderRefund & { order_id: number; event_title: string | null } }) {
+  const done = !!refund.handled_at;
   return (
-    <View className="flex-1 bg-background">
-      <BackHeader title={t('TicketActivities.title')} fallback="/tickets" />
-      {activities.loading ? (
-        <LoadingState />
-      ) : activities.error && data.length === 0 ? (
-        <ErrorState error={activities.error} onRetry={activities.reload} />
-      ) : (
-        <FlatList
-          data={data}
-          keyExtractor={(a) => a.id}
-          contentContainerClassName="gap-3 p-4 grow"
-          contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-          renderItem={({ item }) => <ActivityRow item={item} />}
-          ListEmptyComponent={
-            <EmptyState
-              icon={<History color={colors['muted-foreground']} size={26} />}
-              title={t('TicketActivities.emptyTitle')}
-              description={t('TicketActivities.emptyBody')}
-            />
-          }
-          refreshControl={
-            <RefreshControl
-              refreshing={activities.refreshing}
-              onRefresh={activities.refresh}
-              tintColor={colors.info}
-              colors={[colors.info]}
-            />
-          }
-        />
-      )}
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => router.push({ pathname: '/orders/[id]', params: { id: String(refund.order_id) } })}
+      className="flex-row gap-3 rounded-xl border border-border bg-background p-4 active:bg-muted">
+      <View className="h-10 w-10 items-center justify-center rounded-full bg-info-subtle">
+        <ReceiptText color={colors.info} size={20} strokeWidth={1.9} />
+      </View>
+      <View className="flex-1 gap-1">
+        <View className="flex-row items-start justify-between gap-2">
+          <Text className="flex-1 font-sans-semibold text-sm leading-5 text-foreground">
+            {t('TicketActivities.refund')}
+          </Text>
+          <View className={cn('rounded-full px-3 py-1', done ? 'bg-success/10' : 'bg-warning/10')}>
+            <Text
+              className={cn(
+                'font-mono-semibold text-[10px] uppercase tracking-wider',
+                done ? 'text-success' : 'text-warning'
+              )}>
+              {t(done ? 'TicketActivities.refundDone' : 'TicketActivities.refundInProgress')}
+            </Text>
+          </View>
+        </View>
+        <Text className="text-sm leading-5 text-foreground" numberOfLines={2}>
+          {refund.event_title ?? t('TicketActivities.unknownEvent')}
+        </Text>
+        <Text className="text-xs leading-4 text-muted-foreground">{formatIDR(refund.amount)}</Text>
+        {refund.customer_message ? (
+          <Text className="text-xs leading-4 text-muted-foreground" numberOfLines={3}>
+            {refund.customer_message}
+          </Text>
+        ) : null}
+        <Text variant="mono" className="pt-0.5 text-xs text-muted-foreground">
+          {formatDateTime(refund.handled_at ?? refund.created_at)}
+        </Text>
+      </View>
+    </Pressable>
   );
 }
