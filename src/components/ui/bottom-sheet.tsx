@@ -29,6 +29,7 @@ export function BottomSheet({
   blur,
   blurTarget,
   swipeToClose,
+  closeDuration = DURATION,
   children,
 }: {
   visible: boolean;
@@ -41,6 +42,8 @@ export function BottomSheet({
   blurTarget?: RefObject<ComponentRef<typeof View> | null>;
   /** sheet bisa ditutup dengan menggeser ke bawah */
   swipeToClose?: boolean;
+  /** durasi animasi tutup (ms); default sama dengan buka */
+  closeDuration?: number;
   children: ReactNode;
 }) {
   const { height: screenH } = useWindowDimensions();
@@ -77,12 +80,12 @@ export function BottomSheet({
       return;
     }
     progress.set(
-      withTiming(0, { duration: DURATION, easing: EASE_CLOSE, reduceMotion: ReduceMotion.System }, (done) => {
+      withTiming(0, { duration: closeDuration, easing: EASE_CLOSE, reduceMotion: ReduceMotion.System }, (done) => {
         if (done) scheduleOnRN(finish);
       })
     );
     // onClosed sebaiknya stabil (useCallback) supaya animasi tutup tidak dimulai ulang
-  }, [visible, mounted, measured, progress, onClosed]);
+  }, [visible, mounted, measured, progress, onClosed, closeDuration]);
 
   const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
   const sheetStyle = useAnimatedStyle(() => ({

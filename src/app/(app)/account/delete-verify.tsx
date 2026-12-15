@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CloseTitleHeader } from '@/components/account/account-parts';
 import { Button } from '@/components/ui/button';
+import { useExitConfirmation } from '@/components/ui/exit-confirmation-sheet';
 import { InlineError } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { t } from '@/i18n';
@@ -37,6 +38,8 @@ export default function DeleteAccountVerifyScreen() {
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
   const [resendIn, setResendIn] = useState(RESEND_SECONDS);
+  // OTP sudah dikirim: keluar dari langkah ini selalu dikonfirmasi
+  const { sheet: exitSheet, allowLeave } = useExitConfirmation(!loading);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
@@ -56,6 +59,7 @@ export default function DeleteAccountVerifyScreen() {
     setLoading(true);
     try {
       const res = await apiPost<{ confirm_token: string }>('/me/deactivate/verify', { email, code: value });
+      allowLeave();
       router.replace({ pathname: '/account/delete-confirm', params: { email, token: res.confirm_token } });
     } catch (err) {
       setCode('');
@@ -176,6 +180,7 @@ export default function DeleteAccountVerifyScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      {exitSheet}
     </View>
   );
 }

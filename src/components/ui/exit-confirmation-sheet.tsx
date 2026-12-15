@@ -1,0 +1,103 @@
+import { usePreventRemove } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { Pressable, View } from 'react-native';
+
+import { BottomSheet } from '@/components/ui/bottom-sheet';
+import { Text } from '@/components/ui/text';
+import { t } from '@/i18n';
+
+// buka mengikuti BottomSheet (340ms, ease-out), tutup lebih cepat supaya terasa responsif
+const CLOSE_MS = 230;
+
+/**
+ * Konfirmasi keluar dari halaman yang prosesnya belum selesai. Lanjutkan = tetap di halaman (data form utuh);
+ * Keluar Halaman = tinggalkan halaman tanpa menyimpan apa pun. Ketuk latar gelap = sama dengan Lanjutkan.
+ * Teks mengikuti bahasa aktif (i18n).
+ */
+export function ExitConfirmationSheet({
+  visible,
+  onContinue,
+  onLeave,
+  onClosed,
+}: {
+  visible: boolean;
+  onContinue: () => void;
+  onLeave: () => void;
+  /** dipanggil setelah animasi tutup selesai */
+  onClosed?: () => void;
+}) {
+  return (
+    <BottomSheet
+      visible={visible}
+      onClose={onContinue}
+      onClosed={onClosed}
+      closeDuration={CLOSE_MS}
+      accessibilityLabel={t('ExitConfirm.title')}>
+      <View className="mb-1 mt-3 h-1 w-10 self-center rounded-full bg-input" accessible={false} />
+      <View className="gap-6 px-6 pb-2 pt-4">
+        <View className="gap-2">
+          <Text variant="display" className="text-xl leading-7 tracking-normal" accessibilityRole="header">
+            {t('ExitConfirm.title')}
+          </Text>
+          <Text className="text-sm leading-6 text-muted-foreground">{t('ExitConfirm.body')}</Text>
+        </View>
+        <View className="gap-3">
+          <Pressable
+            accessibilityRole="button"
+            onPress={onContinue}
+            className="min-h-12 items-center justify-center rounded-lg bg-info px-4 active:opacity-80">
+            <Text className="font-sans-semibold text-base text-info-foreground">{t('ExitConfirm.continue')}</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onLeave}
+            className="min-h-12 items-center justify-center rounded-lg border border-info bg-background px-4 active:bg-info-subtle">
+            <Text className="font-sans-semibold text-base text-info">{t('ExitConfirm.leave')}</Text>
+          </Pressable>
+        </View>
+      </View>
+    </BottomSheet>
+  );
+}
+
+/**
+ * Pasang konfirmasi keluar pada layar: selama `active`, X / tombol back / gesture kembali ditahan dan sheet
+ * muncul. "Keluar Halaman" menutup sheet dulu, lalu melanjutkan navigasi yang tadi ditahan.
+ * Kembalikan `sheet` (render di layar) dan `allowLeave` (panggil sebelum navigasi yang memang diinginkan,
+ * mis. setelah berhasil menyimpan).
+ */
+export function useExitConfirmation(active: boolean) {
+  const [visible, setVisible] = useState(false);
+  const blocked = useRef<(() => void) | null>(null);
+  const leaving = useRef(false);
+
+  const allowLeave = usePreventRemove(active, ({ repeat }) => {
+    blocked.current = repeat;
+    leaving.current = false;
+    setVisible(true);
+  });
+
+  const onContinue = useCallback(() => {
+    leaving.current = false;
+    setVisible(false);
+  }, []);
+  const onLeave = useCallback(() => {
+    leaving.current = true;
+    setVisible(false);
+  }, []);
+  // navigasi baru dijalankan setelah sheet selesai turun (tanpa kedip / sheet ikut terbawa)
+  const onClosed = useCallback(() => {
+    const repeat = blocked.current;
+    blocked.current = null;
+    if (leaving.current && repeat) {
+      leaving.current = false;
+      allowLeave();
+      repeat();
+    }
+  }, [allowLeave]);
+
+  const sheet = (
+    <ExitConfirmationSheet visible={visible} onContinue={onContinue} onLeave={onLeave} onClosed={onClosed} />
+  );
+  return { sheet, allowLeave };
+}
