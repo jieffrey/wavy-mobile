@@ -714,8 +714,9 @@ export const en: Messages = {
     apply: 'Apply',
     openHistory: 'Transfer history',
     historyTitle: 'Transfer History',
-    historyEmptyTitle: 'No transfer history yet',
-    historyEmptyBody: 'Your completed ticket transfers will appear here.',
+    historyEmptyTitle: 'No ticket transfer or split yet',
+    historyEmptyBody:
+      "You don't have any past transfer or split activities. Your history will appear here once you've made or received a transfer",
     refund: 'Refund',
     refundDone: 'Completed',
     refundInProgress: 'In progress',
