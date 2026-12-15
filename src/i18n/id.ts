@@ -713,8 +713,9 @@ export const id = {
     apply: 'Terapkan',
     openHistory: 'Riwayat transfer',
     historyTitle: 'Riwayat Transfer',
-    historyEmptyTitle: 'Belum ada riwayat transfer',
-    historyEmptyBody: 'Transfer tiket kamu yang sudah selesai akan muncul di sini.',
+    historyEmptyTitle: 'Belum ada transfer atau split tiket',
+    historyEmptyBody:
+      'Kamu belum memiliki riwayat transfer atau split tiket. Riwayatmu akan muncul di sini setelah kamu melakukan atau menerima transfer.',
     refund: 'Pengembalian dana',
     refundDone: 'Selesai',
     refundInProgress: 'Diproses',
