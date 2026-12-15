@@ -23,16 +23,17 @@ import { colors } from '@/theme/tokens';
 // nama brand, tidak diterjemahkan
 const BRAND = 'WAVY'; // i18n-ignore
 
-function Dot({ value }: { value: SharedValue<number> }) {
+function Dot({ value, className }: { value: SharedValue<number>; className: string }) {
   const style = useAnimatedStyle(() => ({
     opacity: 0.25 + value.value * 0.75,
     transform: [{ scale: 0.8 + value.value * 0.2 }],
   }));
-  return <Animated.View className="h-2.5 w-2.5 rounded-full bg-info" style={style} />;
+  return <Animated.View className={`h-2.5 w-2.5 rounded-full ${className}`} style={style} />;
 }
 
-/** Tiga titik yang menyala bergantian (indikator memuat). */
-function LoadingDots() {
+/** Tiga titik yang menyala bergantian (indikator memuat). tone muted = abu muda (layar Lengkapi Profil). */
+export function LoadingDots({ tone = 'info' }: { tone?: 'info' | 'muted' }) {
+  const dot = tone === 'muted' ? 'bg-input' : 'bg-info';
   const a = useSharedValue(0);
   const b = useSharedValue(0);
   const c = useSharedValue(0);
@@ -57,9 +58,23 @@ function LoadingDots() {
   }, [a, b, c]);
   return (
     <View className="flex-row items-center gap-2" accessibilityRole="progressbar">
-      <Dot value={a} />
-      <Dot value={b} />
-      <Dot value={c} />
+      <Dot value={a} className={dot} />
+      <Dot value={b} className={dot} />
+      <Dot value={c} className={dot} />
+    </View>
+  );
+}
+
+/** Logo WAVY di tengah atas (layar akses aman & Lengkapi Profil). */
+export function BrandMark() {
+  return (
+    <View
+      className="flex-row items-center justify-center gap-2"
+      accessible
+      accessibilityRole="header"
+      accessibilityLabel={BRAND}>
+      <WavyLogo size={32} color={colors.info} />
+      <Text className="font-display text-[26px] leading-8 tracking-tight text-foreground">{BRAND}</Text>
     </View>
   );
 }
@@ -73,13 +88,8 @@ export function SecureAccessScreen() {
   return (
     <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-background" accessibilityLiveRegion="polite">
       <StatusBar style="dark" />
-      <View
-        className="flex-row items-center justify-center gap-2 pt-4"
-        accessible
-        accessibilityRole="header"
-        accessibilityLabel={BRAND}>
-        <WavyLogo size={32} color={colors.info} />
-        <Text className="font-display text-[26px] leading-8 tracking-tight text-foreground">{BRAND}</Text>
+      <View className="pt-4">
+        <BrandMark />
       </View>
 
       <View className="flex-1 items-center justify-center gap-5 px-8">

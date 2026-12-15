@@ -2,7 +2,7 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
 import { apiGet } from '@/lib/api';
 import { useSession } from '@/store/session';
-import type { CustomerProfile } from '@/types/api';
+import type { Customer, CustomerProfile } from '@/types/api';
 
 // Profil akun yang sedang login (GET /me), dibagi oleh Akun, Detail Akun & Edit Profil supaya perubahan dari
 // Edit Profil langsung terlihat di semua layar tanpa memuat ulang. Selalu data server: setelah PATCH /me,
@@ -42,6 +42,14 @@ async function fetchProfile(customerId: number, mode: 'load' | 'refresh') {
   }
 }
 
+/** data sesi dari profil server (nama, email, status Lengkapi Profil) */
+export const customerOf = (p: CustomerProfile): Customer => ({
+  id: p.id,
+  name: p.name,
+  email: p.email,
+  profile_complete: p.profile_complete,
+});
+
 /** simpan hasil PATCH /me supaya Akun & Detail Akun ikut berubah */
 export function setProfile(profile: CustomerProfile) {
   requestId++; // hasil GET /me yang masih berjalan (data lama) tidak boleh menimpa
@@ -70,8 +78,12 @@ export function useProfile() {
   const data = mine ? current.data : null;
   useEffect(() => {
     if (!data || !customer) return;
-    if (data.name !== customer.name || data.email !== customer.email)
-      updateCustomer({ id: data.id, name: data.name, email: data.email });
+    if (
+      data.name !== customer.name ||
+      data.email !== customer.email ||
+      data.profile_complete !== customer.profile_complete
+    )
+      updateCustomer(customerOf(data));
   }, [data, customer, updateCustomer]);
 
   const reload = useCallback(
