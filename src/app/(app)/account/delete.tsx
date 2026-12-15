@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CloseTitleHeader } from '@/components/account/account-parts';
+import { useExitConfirmation } from '@/components/ui/exit-confirmation-sheet';
 import { InlineError } from '@/components/ui/states';
 import { MAX_FONT_SCALE, Text } from '@/components/ui/text';
 import { t } from '@/i18n';
@@ -35,6 +36,8 @@ export default function DeleteAccountScreen() {
   const [fieldError, setFieldError] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  // email sudah diketik = proses berjalan; X / back meminta konfirmasi (Batal = pilihan eksplisit, langsung kembali)
+  const { sheet: exitSheet, allowLeave } = useExitConfirmation(email.trim() !== '' && !loading);
 
   async function handleContinue() {
     const checked = validateForm<typeof loginSchema, 'email'>(loginSchema, { email });
@@ -128,13 +131,18 @@ export default function DeleteAccountScreen() {
             <Pressable
               accessibilityRole="button"
               disabled={loading}
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/account/edit'))}
+              onPress={() => {
+                allowLeave();
+                if (router.canGoBack()) router.back();
+                else router.replace('/account/edit');
+              }}
               className="min-h-12 items-center justify-center rounded-lg active:bg-muted">
               <Text className="font-sans-semibold text-base text-info">{t('DeleteAccount.cancel')}</Text>
             </Pressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      {exitSheet}
     </View>
   );
 }

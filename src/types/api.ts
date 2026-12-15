@@ -168,3 +168,20 @@ export interface NotificationItem {
 export interface HomepageResponse {
   featured_events: Concert[];
 }
+
+/** GET /me/ticket-activities: pembelian (status pesanan) + transfer keluar/masuk, terbaru dulu */
+export interface TicketActivity {
+  id: string;
+  type: 'purchase' | 'transfer_out' | 'transfer_in';
+  /** status pesanan (purchase); null untuk transfer */
+  status: OrderStatus | null;
+  order_id: number;
+  ticket_id: number | null;
+  quantity: number;
+  event_title: string | null;
+  category_name: string | null;
+  poster_url: string | null;
+  /** transfer_out: email penerima; transfer_in: nama/email pengirim */
+  counterparty: string | null;
+  occurred_at: string;
+}

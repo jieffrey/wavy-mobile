@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CloseTitleHeader } from '@/components/account/account-parts';
 import { Checkbox } from '@/components/ui/choice';
+import { useExitConfirmation } from '@/components/ui/exit-confirmation-sheet';
 import { InlineError } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { t } from '@/i18n';
@@ -26,6 +27,7 @@ export default function DeleteAccountConfirmScreen() {
   const [agree, setAgree] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const { sheet: exitSheet, allowLeave } = useExitConfirmation(!loading);
 
   async function deactivate() {
     if (!agree || loading) return;
@@ -34,6 +36,7 @@ export default function DeleteAccountConfirmScreen() {
     try {
       await apiPost('/me/deactivate', { confirm_token: token });
       // layar selesai dibuka dulu (rute publik), baru sesi dihapus
+      allowLeave();
       router.replace('/account/deactivated');
       clearProfile();
       signOut();
@@ -75,12 +78,16 @@ export default function DeleteAccountConfirmScreen() {
           <Pressable
             accessibilityRole="button"
             disabled={loading}
-            onPress={() => router.dismissTo('/account/edit')}
+            onPress={() => {
+              allowLeave();
+              router.dismissTo('/account/edit');
+            }}
             className="min-h-12 items-center justify-center rounded-lg active:bg-muted">
             <Text className="font-sans-semibold text-base text-info">{t('DeleteAccount.cancel')}</Text>
           </Pressable>
         </View>
       </ScrollView>
+      {exitSheet}
     </View>
   );
 }

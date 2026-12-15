@@ -1,6 +1,6 @@
 import { BlurTargetView } from 'expo-blur';
 import * as ImagePicker from 'expo-image-picker';
-import { router, usePreventRemove } from 'expo-router';
+import { router } from 'expo-router';
 import { CalendarDays, ChevronDown, EllipsisVertical, Upload } from 'lucide-react-native';
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CloseTitleHeader, ProfileAvatar } from '@/components/account/account-parts';
 import { BirthDateSheet, CountrySheet, ProfileMoreSheet, Radio } from '@/components/account/profile-sheets';
+import { useExitConfirmation } from '@/components/ui/exit-confirmation-sheet';
 import { ErrorState, InlineError, LoadingState } from '@/components/ui/states';
 import { MAX_FONT_SCALE, Text } from '@/components/ui/text';
 import { t, type MessageKey } from '@/i18n';
@@ -124,20 +125,8 @@ function EditProfileForm({ profile }: { profile: CustomerProfile }) {
     joinPhone(form.country, form.national) !== joinPhone(initial.country, initial.national);
   const valid = Object.keys(validate(form)).length === 0;
 
-  // keluar dengan perubahan yang belum disimpan (X, tombol back, gesture): tanya dulu
-  const allowLeave = usePreventRemove(dirty && !saving, ({ repeat }) => {
-    Alert.alert(t('EditProfile.discardTitle'), t('EditProfile.discardBody'), [
-      { text: t('EditProfile.keepEditing'), style: 'cancel' },
-      {
-        text: t('EditProfile.discard'),
-        style: 'destructive',
-        onPress: () => {
-          allowLeave();
-          repeat();
-        },
-      },
-    ]);
-  });
+  // keluar dengan perubahan yang belum disimpan (X, tombol back, gesture): konfirmasi dulu
+  const { sheet: exitSheet, allowLeave } = useExitConfirmation(dirty && !saving);
 
   function change<K extends keyof Form>(key: K, value: Form[K], field?: FieldKey) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -424,6 +413,7 @@ function EditProfileForm({ profile }: { profile: CustomerProfile }) {
           setSheet(null);
         }}
       />
+      {exitSheet}
     </View>
   );
 }
