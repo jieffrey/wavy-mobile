@@ -10,6 +10,25 @@ export interface Customer {
 export interface CustomerProfile extends Customer {
   phone: string;
   needs_name: boolean;
+  first_name?: string | null;
+  last_name?: string | null;
+  /** YYYY-MM-DD */
+  birth_date?: string | null;
+  /** L = laki-laki, P = perempuan */
+  gender?: 'L' | 'P' | null;
+  /** foto profil (Cloudinary) */
+  avatar_url?: string | null;
+}
+
+/** POST /me/avatar/sign: parameter signed upload Cloudinary */
+export interface UploadSignature {
+  cloud_name: string;
+  api_key: string;
+  timestamp: number;
+  folder: string;
+  allowed_formats: string;
+  signature: string;
+  upload_url: string;
 }
 
 export type SalesStatus = 'upcoming' | 'open' | 'closed' | 'sold_out';

@@ -105,7 +105,8 @@ function RootNavigator() {
         <Stack.Protected guard={!staffSignedIn} redirectTo={STAFF_HOME}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
-        <Stack.Protected guard={!signedIn && !staffSignedIn} redirectTo={staffSignedIn ? STAFF_HOME : '/'}>
+        {/* login customer berhasil (setelah layar akses aman) -> tab Akun */}
+        <Stack.Protected guard={!signedIn && !staffSignedIn} redirectTo={staffSignedIn ? STAFF_HOME : '/profile'}>
           <Stack.Screen name="login" />
         </Stack.Protected>
         <Stack.Protected guard={staffSignedIn} redirectTo="/staff-login">

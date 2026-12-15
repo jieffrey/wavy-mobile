@@ -15,6 +15,8 @@ export default function AppLayout() {
       <Stack.Screen name="help/index" />
       <Stack.Screen name="help/[id]" />
       <Stack.Screen name="terms" />
+      {/* hasil Hapus Akun: dibuka tepat sebelum sesi dihapus, jadi tidak dijaga login */}
+      <Stack.Screen name="account/deactivated" options={{ gestureEnabled: false }} />
       <Stack.Protected guard={signedIn} redirectTo="/login">
         <Stack.Screen name="concerts/[id]/checkout" />
         <Stack.Screen name="orders/[id]/index" />
@@ -22,6 +24,12 @@ export default function AppLayout() {
         <Stack.Screen name="orders/[id]/simulate" />
         <Stack.Screen name="tickets/[id]" />
         <Stack.Screen name="notifications" />
+        {/* Akun: Detail Akun, Edit Profil, Hapus Akun (email -> OTP -> konfirmasi) */}
+        <Stack.Screen name="account/index" />
+        <Stack.Screen name="account/edit" />
+        <Stack.Screen name="account/delete" />
+        <Stack.Screen name="account/delete-verify" />
+        <Stack.Screen name="account/delete-confirm" options={{ gestureEnabled: false }} />
       </Stack.Protected>
     </Stack>
   );

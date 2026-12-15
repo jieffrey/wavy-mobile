@@ -8,15 +8,17 @@ import Animated, { FadeInLeft, FadeInRight, ReduceMotion } from 'react-native-re
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BlueButton, EmailField, LegalNote, OrDivider, SocialButtons, type SocialProvider } from '@/components/auth/login-parts';
+import { SecureAccessScreen } from '@/components/auth/secure-access';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { InlineError } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { t } from '@/i18n';
-import { apiPatch, apiPost, ApiError, setApiToken } from '@/lib/api';
+import { apiGet, apiPatch, apiPost, ApiError, setApiToken } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { errorMessage } from '@/lib/error-message';
 import { loginSchema, nameSchema, otpSchema, validateForm, type FieldErrors } from '@/lib/validation';
+import { setProfile } from '@/store/profile';
 import { useSession } from '@/store/session';
 import { colors } from '@/theme/tokens';
 import type { Customer, CustomerProfile } from '@/types/api';
@@ -27,6 +29,8 @@ import type { Customer, CustomerProfile } from '@/types/api';
 // Sesi baru disimpan setelah nama terisi, jadi user tidak masuk ke app tanpa nama.
 const OTP_LENGTH = 6;
 const RESEND_SECONDS = 60;
+// layar akses aman tampil minimal selama ini supaya tidak berkedip; prosesnya sendiri dibatasi timeout API
+const SECURE_MIN_MS = 1600;
 
 // Latar layar masuk: ilustrasi konser + logo Wavy (941 x 1671). Selebar layar dengan rasio asli, menempel di
 // atas; panel putih menutupi bagian bawahnya. Logo, tiket, dan wajah kedua karakter ada di ±60% atas gambar.
@@ -55,7 +59,7 @@ function sendError(err: unknown): string {
 
 export function AuthScreen() {
   const { signIn, expired } = useSession();
-  const [step, setStep] = useState<'email' | 'otp' | 'name'>('email');
+  const [step, setStep] = useState<'email' | 'otp' | 'name' | 'secure'>('email');
   // token dari verify-otp yang menunggu nama diisi (belum disimpan sebagai sesi)
   const [pendingToken, setPendingToken] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -81,6 +85,30 @@ export function AuthScreen() {
   function clearField(field: Field) {
     setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
     setError('');
+  }
+
+  // OTP (dan nama) beres: layar akses aman -> sesi disimpan + profil dimuat -> tab Akun (redirect login guard)
+  async function finishLogin(token: string, account: Customer) {
+    setStep('secure');
+    const started = Date.now();
+    let next = account;
+    setApiToken(token);
+    try {
+      const profile = await apiGet<CustomerProfile>('/me');
+      setProfile(profile);
+      next = { id: profile.id, name: profile.name, email: profile.email };
+    } catch {
+      // profil dimuat ulang di layar Akun; login tetap lanjut
+    }
+    const wait = SECURE_MIN_MS - (Date.now() - started);
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    try {
+      await signIn(token, next);
+    } catch {
+      setApiToken(null);
+      setStep('email');
+      setError(t('Errors.generic'));
+    }
   }
 
   async function handleSend() {
@@ -122,8 +150,8 @@ export function AuthScreen() {
         setStep('name');
         return;
       }
-      await signIn(res.access_token, res.customer);
-      // Stack.Protected memindahkan ke tab Beranda setelah status = signed-in.
+      await finishLogin(res.access_token, res.customer);
+      // Stack.Protected memindahkan ke tab Akun setelah status = signed-in.
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) setFieldErrors({ code: t('Auth.otpWrong') });
       else setError(errorMessage(err));
@@ -141,7 +169,7 @@ export function AuthScreen() {
     setLoading(true);
     try {
       const profile = await apiPatch<CustomerProfile>('/me', { name: checked.data.name });
-      await signIn(pendingToken, { id: profile.id, name: profile.name, email: profile.email });
+      await finishLogin(pendingToken, { id: profile.id, name: profile.name, email: profile.email });
     } catch (err) {
       if (err instanceof ApiError && err.code === 'VALIDATION_ERROR') setFieldErrors({ name: errorMessage(err) });
       else setError(errorMessage(err));
@@ -187,6 +215,8 @@ export function AuthScreen() {
   const artHeight = Math.max(width / ART_RATIO, screenH * 0.6);
   // gambar "cover" dari atas: skala vertikal selalu artHeight / tinggi asli
   const artScale = artHeight / ART_SRC_HEIGHT;
+
+  if (step === 'secure') return <SecureAccessScreen />;
 
   return (
     <View className="flex-1 bg-background">

@@ -17,6 +17,9 @@ export const KNOWN_ERROR_CODES = [
   'CATEGORY_INACTIVE',
   'CATEGORY_NOT_ON_SALE',
   'ORGANIZER_SUSPENDED',
+  // akun: penonaktifan (Hapus Akun)
+  'ACCOUNT_DEACTIVATED',
+  'EMAIL_MISMATCH',
 ] as const;
 export type KnownErrorCode = (typeof KNOWN_ERROR_CODES)[number];
 
