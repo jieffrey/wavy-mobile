@@ -410,11 +410,14 @@ export const id = {
     hasEvents: '{count} event',
     openEvent: 'Buka {title}',
   },
-  TicketsLoginRequired: {
+  MyTickets: {
     title: 'Tiket Saya',
-    heading: 'Tunggu! Kamu perlu masuk terlebih dahulu',
-    body: 'Jangan khawatir, tiket kamu tersimpan dengan aman dan hanya dapat diakses setelah autentikasi',
-    action: 'Masuk atau Daftar',
+    guestTitle: 'Tunggu dulu! Kamu harus login',
+    guestBody: 'Tenang saja, tiketmu tersimpan dengan aman dan hanya bisa diakses setelah kamu masuk ke akun.',
+    login: 'Masuk atau Daftar',
+    emptyTitle: 'Ups, belum ada tiket aktif',
+    emptyBody: 'Semua tiket acaramu dari WAVY ada di sini. Butuh bantuan terkait tiketmu?',
+    help: 'Pusat Bantuan',
   },
   LoginRequired: {
     title: 'Tunggu dulu! Kamu perlu login',
