@@ -1,7 +1,12 @@
 import '@/global.css';
 import '@/components/ui/interop';
 
-import { Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold } from '@expo-google-fonts/poppins';
+import {
+  Poppins_400Regular,
+  Poppins_500Medium,
+  Poppins_600SemiBold,
+  Poppins_700Bold,
+} from '@expo-google-fonts/poppins';
 import { useFonts } from 'expo-font';
 import { DefaultTheme, Stack, ThemeProvider, router, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -14,6 +19,7 @@ import { AnimatedSplash } from '@/components/brand/animated-splash';
 import { Onboarding } from '@/components/onboarding/onboarding';
 import { LocaleProvider, useLocale } from '@/store/locale';
 import { OnboardingProvider, useOnboarding } from '@/store/onboarding';
+import { useProfile } from '@/store/profile';
 import { SessionProvider, useSession } from '@/store/session';
 import { StaffSessionProvider, useStaffSession } from '@/store/staff-session';
 import { colors } from '@/theme/tokens';
@@ -67,7 +73,9 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { status } = useSession();
+  const { status, customer } = useSession();
+  // status Lengkapi Profil selalu disegarkan dari GET /me (server) saat app dibuka dengan sesi tersimpan
+  useProfile();
   const staffSession = useStaffSession();
   const onboarding = useOnboarding();
   const { ready: localeReady, locale, returnTo, clearReturnTo } = useLocale();
@@ -95,6 +103,9 @@ function RootNavigator() {
   const signedIn = status === 'signed-in';
   // Mode petugas gate (PLAN-v3 §6): sesi staff terpisah; selama aktif, layar pelanggan tidak bisa dibuka.
   const staffSignedIn = staffSession.status === 'signed-in';
+  // Akun baru / data wajib belum lengkap (profile_complete false dari server): hanya Lengkapi Profil yang
+  // terbuka; semua layar app (termasuk deep link) dialihkan ke sana sampai POST /me/complete-profile berhasil.
+  const needsProfile = signedIn && !staffSignedIn && customer?.profile_complete === false;
 
   // App customer terbuka juga untuk tamu (belum login): Beranda, Kalender, detail konser. Layar yang butuh
   // akun dijaga di (app)/_layout. Onboarding "Skip" cukup menutup overlay (tamu langsung di Beranda);
@@ -102,11 +113,19 @@ function RootNavigator() {
   return (
     <>
       <Stack key={locale} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-        <Stack.Protected guard={!staffSignedIn} redirectTo={STAFF_HOME}>
+        <Stack.Protected
+          guard={!staffSignedIn && !needsProfile}
+          redirectTo={staffSignedIn ? STAFF_HOME : '/complete-profile'}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
-        {/* login customer berhasil (setelah layar akses aman) -> tab Akun */}
-        <Stack.Protected guard={!signedIn && !staffSignedIn} redirectTo={staffSignedIn ? STAFF_HOME : '/profile'}>
+        {/* selesai (setelah "Mohon tunggu" 2 detik) -> Beranda; keluar dari layar ini = keluar akun */}
+        <Stack.Protected guard={needsProfile} redirectTo="/">
+          <Stack.Screen name="complete-profile" options={{ gestureEnabled: false, animation: 'fade' }} />
+        </Stack.Protected>
+        {/* login customer berhasil (setelah layar akses aman) -> tab Akun, atau Lengkapi Profil bila belum lengkap */}
+        <Stack.Protected
+          guard={!signedIn && !staffSignedIn}
+          redirectTo={staffSignedIn ? STAFF_HOME : needsProfile ? '/complete-profile' : '/profile'}>
           <Stack.Screen name="login" />
         </Stack.Protected>
         <Stack.Protected guard={staffSignedIn} redirectTo="/staff-login">
@@ -115,7 +134,9 @@ function RootNavigator() {
         {/* terbuka juga saat sesi staff aktif: login ulang ketika token kedaluwarsa */}
         <Stack.Screen name="staff-login" options={{ presentation: staffSignedIn ? 'modal' : 'card' }} />
       </Stack>
-      {splashDone && onboarding.visible && !staffSignedIn ? <Onboarding onSkip={onboarding.finish} onStart={startAuth} /> : null}
+      {splashDone && onboarding.visible && !staffSignedIn ? (
+        <Onboarding onSkip={onboarding.finish} onStart={startAuth} />
+      ) : null}
       {!splashDone ? <AnimatedSplash onDone={finishSplash} /> : null}
     </>
   );

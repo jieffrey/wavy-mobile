@@ -25,7 +25,7 @@ import {
   splitPhone,
   type Country,
 } from '@/lib/profile';
-import { setProfile, useProfile } from '@/store/profile';
+import { customerOf, setProfile, useProfile } from '@/store/profile';
 import { useSession } from '@/store/session';
 import { colors } from '@/theme/tokens';
 import type { CustomerProfile } from '@/types/api';
@@ -192,7 +192,7 @@ function EditProfileForm({ profile }: { profile: CustomerProfile }) {
         ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
       });
       setProfile(next);
-      await updateCustomer({ id: next.id, name: next.name, email: next.email });
+      await updateCustomer(customerOf(next));
       allowLeave();
       router.back();
       Alert.alert(t('EditProfile.title'), t('EditProfile.saved'));

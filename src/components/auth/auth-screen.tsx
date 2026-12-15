@@ -3,30 +3,44 @@ import { StatusBar } from 'expo-status-bar';
 import { X } from 'lucide-react-native';
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, useWindowDimensions, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Animated, { FadeInLeft, FadeInRight, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BlueButton, EmailField, LegalNote, OrDivider, SocialButtons, type SocialProvider } from '@/components/auth/login-parts';
+import {
+  BlueButton,
+  EmailField,
+  LegalNote,
+  OrDivider,
+  SocialButtons,
+  type SocialProvider,
+} from '@/components/auth/login-parts';
 import { SecureAccessScreen } from '@/components/auth/secure-access';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { InlineError } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { t } from '@/i18n';
-import { apiGet, apiPatch, apiPost, ApiError, setApiToken } from '@/lib/api';
+import { apiGet, apiPost, ApiError, setApiToken } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { errorMessage } from '@/lib/error-message';
-import { loginSchema, nameSchema, otpSchema, validateForm, type FieldErrors } from '@/lib/validation';
-import { setProfile } from '@/store/profile';
+import { loginSchema, otpSchema, validateForm, type FieldErrors } from '@/lib/validation';
+import { customerOf, setProfile } from '@/store/profile';
 import { useSession } from '@/store/session';
 import { colors } from '@/theme/tokens';
 import type { Customer, CustomerProfile } from '@/types/api';
 
 // Masuk/daftar customer satu alur (sama dengan web):
-//   email -> POST /auth/send-otp -> OTP -> POST /auth/verify-otp
-//   -> bila needs_name (akun baru / nama kosong): isi nama -> PATCH /me -> masuk.
-// Sesi baru disimpan setelah nama terisi, jadi user tidak masuk ke app tanpa nama.
+//   email -> POST /auth/send-otp -> OTP -> POST /auth/verify-otp -> layar akses aman -> masuk.
+// Akun baru / profil belum lengkap (profile_complete false dari server): navigator root hanya membuka
+// Lengkapi Profil (app/complete-profile) sampai POST /me/complete-profile berhasil.
 const OTP_LENGTH = 6;
 const RESEND_SECONDS = 60;
 // layar akses aman tampil minimal selama ini supaya tidak berkedip; prosesnya sendiri dibatasi timeout API
@@ -42,14 +56,19 @@ const ART_TEXT_TOP = 262;
 const ART_TEXT_BOTTOM = 550;
 const ART_SRC_HEIGHT = 1671;
 // bayangan lembut supaya teks putih tetap terbaca di atas lampu panggung yang terang
-const TEXT_SHADOW = { textShadowColor: 'rgba(20, 10, 60, 0.55)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 8 };
+const TEXT_SHADOW = {
+  textShadowColor: 'rgba(20, 10, 60, 0.55)',
+  textShadowOffset: { width: 0, height: 1 },
+  textShadowRadius: 8,
+};
 
-type Field = 'name' | 'email' | 'code';
+type Field = 'email' | 'code';
 
 interface VerifyResult {
   access_token: string;
   customer: Customer;
   needs_name: boolean;
+  profile_complete: boolean;
 }
 
 function sendError(err: unknown): string {
@@ -59,10 +78,7 @@ function sendError(err: unknown): string {
 
 export function AuthScreen() {
   const { signIn, expired } = useSession();
-  const [step, setStep] = useState<'email' | 'otp' | 'name' | 'secure'>('email');
-  // token dari verify-otp yang menunggu nama diisi (belum disimpan sebagai sesi)
-  const [pendingToken, setPendingToken] = useState<string | null>(null);
-  const [name, setName] = useState('');
+  const [step, setStep] = useState<'email' | 'otp' | 'secure'>('email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
@@ -87,7 +103,8 @@ export function AuthScreen() {
     setError('');
   }
 
-  // OTP (dan nama) beres: layar akses aman -> sesi disimpan + profil dimuat -> tab Akun (redirect login guard)
+  // OTP beres: layar akses aman -> sesi disimpan + profil dimuat -> tab Akun, atau Lengkapi Profil bila
+  // profile_complete false (redirect guard di app/_layout)
   async function finishLogin(token: string, account: Customer) {
     setStep('secure');
     const started = Date.now();
@@ -96,7 +113,7 @@ export function AuthScreen() {
     try {
       const profile = await apiGet<CustomerProfile>('/me');
       setProfile(profile);
-      next = { id: profile.id, name: profile.name, email: profile.email };
+      next = customerOf(profile);
     } catch {
       // profil dimuat ulang di layar Akun; login tetap lanjut
     }
@@ -143,36 +160,12 @@ export function AuthScreen() {
     setLoading(true);
     try {
       const res = await apiPost<VerifyResult>('/auth/verify-otp', { email: trimmedEmail, code: checked.data.code });
-      if (res.needs_name) {
-        // token dipakai untuk PATCH /me saja; sesi disimpan setelah nama terisi
-        setApiToken(res.access_token);
-        setPendingToken(res.access_token);
-        setStep('name');
-        return;
-      }
-      await finishLogin(res.access_token, res.customer);
+      await finishLogin(res.access_token, { ...res.customer, profile_complete: res.profile_complete });
       // Stack.Protected memindahkan ke tab Akun setelah status = signed-in.
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) setFieldErrors({ code: t('Auth.otpWrong') });
       else setError(errorMessage(err));
       setCode('');
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleSaveName() {
-    const checked = validateForm<typeof nameSchema, Field>(nameSchema, { name });
-    setFieldErrors(checked.errors ?? {});
-    if (!checked.data || !pendingToken) return;
-    setError('');
-    setLoading(true);
-    try {
-      const profile = await apiPatch<CustomerProfile>('/me', { name: checked.data.name });
-      await finishLogin(pendingToken, { id: profile.id, name: profile.name, email: profile.email });
-    } catch (err) {
-      if (err instanceof ApiError && err.code === 'VALIDATION_ERROR') setFieldErrors({ name: errorMessage(err) });
-      else setError(errorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -259,7 +252,9 @@ export function AuthScreen() {
       ) : null}
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 justify-end">
-        <View className="overflow-hidden rounded-t-[28px] bg-background" style={{ maxHeight: screenH - insets.top - 56 }}>
+        <View
+          className="overflow-hidden rounded-t-[28px] bg-background"
+          style={{ maxHeight: screenH - insets.top - 56 }}>
           <ScrollView
             bounces={false}
             keyboardShouldPersistTaps="handled"
@@ -267,177 +262,150 @@ export function AuthScreen() {
             contentContainerClassName="gap-5 px-6 pt-3"
             contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}>
             <View className="h-1 w-10 self-center rounded-full bg-border" accessible={false} />
-          {expired && step === 'email' ? (
-            <View className="rounded-lg bg-info-subtle p-3">
-              <Text className="text-info">{t('Auth.sessionExpired')}</Text>
-            </View>
-          ) : null}
-
-          {step === 'email' ? (
-            <Animated.View key="email" entering={FadeInLeft.duration(250).reduceMotion(ReduceMotion.System)}>
-              <View className="gap-4 pt-2">
-                <EmailField
-                  placeholder={t('Auth.emailAddress')}
-                  accessibilityLabel={t('Auth.emailAddress')}
-                  value={email}
-                  onChangeText={(v) => {
-                    setEmail(v);
-                    clearField('email');
-                  }}
-                  error={fieldErrors.email}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="email"
-                  keyboardType="email-address"
-                  textContentType="emailAddress"
-                  returnKeyType="send"
-                  onSubmitEditing={handleSend}
-                  editable={!loading}
-                />
-                <BlueButton label={loading ? t('Auth.sending') : t('Auth.continueWithEmail')} loading={loading} onPress={handleSend} />
-                {error ? <InlineError message={error} /> : null}
-                <View className="pt-1">
-                  <OrDivider />
-                </View>
-                <SocialButtons onPress={handleSocial} disabled={loading} />
-                <View className="pt-2">
-                  <LegalNote />
-                </View>
-                {/* petugas gate masuk dengan akun dari EO (PLAN-v3 §6) */}
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => router.push('/staff-login')}
-                  disabled={loading}
-                  hitSlop={6}
-                  className="self-center active:opacity-70">
-                  <Text className="text-xs text-muted-foreground underline">{t('Auth.staffLogin')}</Text>
-                </Pressable>
+            {expired && step === 'email' ? (
+              <View className="rounded-lg bg-info-subtle p-3">
+                <Text className="text-info">{t('Auth.sessionExpired')}</Text>
               </View>
-            </Animated.View>
-          ) : step === 'name' ? (
-            <Animated.View key="name" entering={FadeInRight.duration(250).reduceMotion(ReduceMotion.System)}>
-              <View className="gap-5">
-                <View className="gap-1">
-                  <Text variant="display" className="text-2xl" accessibilityRole="header">
-                    {t('Auth.nameTitle')}
-                  </Text>
-                  <Text className="text-muted-foreground">{t('Auth.namePrompt')}</Text>
-                </View>
-                <Input
-                  label={t('Auth.nameLabel')}
-                  placeholder={t('Auth.namePlaceholder')}
-                  value={name}
-                  onChangeText={(v) => {
-                    setName(v);
-                    clearField('name');
-                  }}
-                  error={fieldErrors.name}
-                  autoFocus
-                  autoCapitalize="words"
-                  autoComplete="name"
-                  textContentType="name"
-                  maxLength={80}
-                  returnKeyType="done"
-                  onSubmitEditing={handleSaveName}
-                  editable={!loading}
-                />
-                {error ? <InlineError message={error} /> : null}
-                <Button
-                  label={loading ? t('Auth.saving') : t('Auth.nameSubmit')}
-                  loading={loading}
-                  onPress={handleSaveName}
-                  size="lg"
-                />
-              </View>
-            </Animated.View>
-          ) : (
-            <Animated.View key="otp" entering={FadeInRight.duration(250).reduceMotion(ReduceMotion.System)}>
-              <View className="gap-5">
-                <View className="gap-1">
-                  <Text variant="display" className="text-2xl" accessibilityRole="header">
-                    {t('Auth.enterOtpTitle')}
-                  </Text>
-                  <Text className="text-muted-foreground">
-                    {t('Auth.otpPrompt')} <Text className="font-sans-semibold">{trimmedEmail}</Text>
-                  </Text>
-                </View>
+            ) : null}
 
-                {/* Satu TextInput tersembunyi + 6 kotak: mendukung tempel & isi otomatis kode */}
-                <View className="gap-1.5">
-                  <Pressable onPress={() => codeInput.current?.focus()} accessibilityLabel={t('Auth.otpLabel')}>
-                    <View className="flex-row justify-between gap-2">
-                      {Array.from({ length: OTP_LENGTH }).map((_, i) => {
-                        const focused = i === Math.min(code.length, OTP_LENGTH - 1);
-                        return (
-                          <View
-                            key={i}
-                            className={cn(
-                              'h-14 flex-1 items-center justify-center rounded-xl border-2',
-                              fieldErrors.code ? 'border-destructive' : focused ? 'border-primary' : 'border-border'
-                            )}>
-                            <Text variant="mono" className="text-xl">
-                              {code[i] ?? ''}
-                            </Text>
-                          </View>
-                        );
-                      })}
-                    </View>
-                    <TextInput
-                      ref={codeInput}
-                      value={code}
-                      onChangeText={onCodeChange}
-                      keyboardType="number-pad"
-                      textContentType="oneTimeCode"
-                      autoComplete="one-time-code"
-                      maxLength={OTP_LENGTH}
-                      editable={!loading}
-                      caretHidden
-                      className="absolute h-full w-full opacity-0"
-                    />
+            {step === 'email' ? (
+              <Animated.View key="email" entering={FadeInLeft.duration(250).reduceMotion(ReduceMotion.System)}>
+                <View className="gap-4 pt-2">
+                  <EmailField
+                    placeholder={t('Auth.emailAddress')}
+                    accessibilityLabel={t('Auth.emailAddress')}
+                    value={email}
+                    onChangeText={(v) => {
+                      setEmail(v);
+                      clearField('email');
+                    }}
+                    error={fieldErrors.email}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="email"
+                    keyboardType="email-address"
+                    textContentType="emailAddress"
+                    returnKeyType="send"
+                    onSubmitEditing={handleSend}
+                    editable={!loading}
+                  />
+                  <BlueButton
+                    label={loading ? t('Auth.sending') : t('Auth.continueWithEmail')}
+                    loading={loading}
+                    onPress={handleSend}
+                  />
+                  {error ? <InlineError message={error} /> : null}
+                  <View className="pt-1">
+                    <OrDivider />
+                  </View>
+                  <SocialButtons onPress={handleSocial} disabled={loading} />
+                  <View className="pt-2">
+                    <LegalNote />
+                  </View>
+                  {/* petugas gate masuk dengan akun dari EO (PLAN-v3 §6) */}
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.push('/staff-login')}
+                    disabled={loading}
+                    hitSlop={6}
+                    className="self-center active:opacity-70">
+                    <Text className="text-xs text-muted-foreground underline">{t('Auth.staffLogin')}</Text>
                   </Pressable>
-                  {fieldErrors.code ? (
-                    <Text className="text-xs text-destructive" accessibilityRole="alert">
-                      {fieldErrors.code}
-                    </Text>
-                  ) : null}
                 </View>
-
-                {error ? <InlineError message={error} /> : null}
-                {notice ? <Text className="text-success">{notice}</Text> : null}
-
-                <Button
-                  label={loading ? t('Auth.verifying') : t('Auth.signIn')}
-                  loading={loading}
-                  onPress={() => handleVerify()}
-                  size="lg"
-                />
-
-                <View className="items-center gap-1">
-                  <Text className="text-muted-foreground">{t('Auth.noOtpReceived')}</Text>
-                  {resendIn > 0 ? (
-                    <Text variant="mono" className="text-muted-foreground">
-                      {t('Auth.resendIn', { count: resendIn })}
+              </Animated.View>
+            ) : (
+              <Animated.View key="otp" entering={FadeInRight.duration(250).reduceMotion(ReduceMotion.System)}>
+                <View className="gap-5">
+                  <View className="gap-1">
+                    <Text variant="display" className="text-2xl" accessibilityRole="header">
+                      {t('Auth.enterOtpTitle')}
                     </Text>
-                  ) : (
-                    <Button label={t('Auth.resendButton')} variant="ghost" onPress={handleResend} disabled={loading} />
-                  )}
-                </View>
+                    <Text className="text-muted-foreground">
+                      {t('Auth.otpPrompt')} <Text className="font-sans-semibold">{trimmedEmail}</Text>
+                    </Text>
+                  </View>
 
-                <Button
-                  label={t('Auth.changeEmail')}
-                  variant="outline"
-                  onPress={() => {
-                    setStep('email');
-                    setCode('');
-                    setError('');
-                    setFieldErrors({});
-                    setNotice('');
-                  }}
-                  disabled={loading}
-                />
-              </View>
-            </Animated.View>
-          )}
+                  {/* Satu TextInput tersembunyi + 6 kotak: mendukung tempel & isi otomatis kode */}
+                  <View className="gap-1.5">
+                    <Pressable onPress={() => codeInput.current?.focus()} accessibilityLabel={t('Auth.otpLabel')}>
+                      <View className="flex-row justify-between gap-2">
+                        {Array.from({ length: OTP_LENGTH }).map((_, i) => {
+                          const focused = i === Math.min(code.length, OTP_LENGTH - 1);
+                          return (
+                            <View
+                              key={i}
+                              className={cn(
+                                'h-14 flex-1 items-center justify-center rounded-xl border-2',
+                                fieldErrors.code ? 'border-destructive' : focused ? 'border-primary' : 'border-border'
+                              )}>
+                              <Text variant="mono" className="text-xl">
+                                {code[i] ?? ''}
+                              </Text>
+                            </View>
+                          );
+                        })}
+                      </View>
+                      <TextInput
+                        ref={codeInput}
+                        value={code}
+                        onChangeText={onCodeChange}
+                        keyboardType="number-pad"
+                        textContentType="oneTimeCode"
+                        autoComplete="one-time-code"
+                        maxLength={OTP_LENGTH}
+                        editable={!loading}
+                        caretHidden
+                        className="absolute h-full w-full opacity-0"
+                      />
+                    </Pressable>
+                    {fieldErrors.code ? (
+                      <Text className="text-xs text-destructive" accessibilityRole="alert">
+                        {fieldErrors.code}
+                      </Text>
+                    ) : null}
+                  </View>
+
+                  {error ? <InlineError message={error} /> : null}
+                  {notice ? <Text className="text-success">{notice}</Text> : null}
+
+                  <Button
+                    label={loading ? t('Auth.verifying') : t('Auth.signIn')}
+                    loading={loading}
+                    onPress={() => handleVerify()}
+                    size="lg"
+                  />
+
+                  <View className="items-center gap-1">
+                    <Text className="text-muted-foreground">{t('Auth.noOtpReceived')}</Text>
+                    {resendIn > 0 ? (
+                      <Text variant="mono" className="text-muted-foreground">
+                        {t('Auth.resendIn', { count: resendIn })}
+                      </Text>
+                    ) : (
+                      <Button
+                        label={t('Auth.resendButton')}
+                        variant="ghost"
+                        onPress={handleResend}
+                        disabled={loading}
+                      />
+                    )}
+                  </View>
+
+                  <Button
+                    label={t('Auth.changeEmail')}
+                    variant="outline"
+                    onPress={() => {
+                      setStep('email');
+                      setCode('');
+                      setError('');
+                      setFieldErrors({});
+                      setNotice('');
+                    }}
+                    disabled={loading}
+                  />
+                </View>
+              </Animated.View>
+            )}
           </ScrollView>
         </View>
       </KeyboardAvoidingView>

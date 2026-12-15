@@ -4,6 +4,11 @@ export interface Customer {
   id: number;
   name: string | null;
   email: string;
+  /**
+   * Lengkapi Profil sudah selesai (dihitung server: GET /me, verify-otp). false = app hanya membuka layar
+   * Lengkapi Profil. undefined = sesi lama sebelum fitur ini; disegarkan dari GET /me saat app dibuka.
+   */
+  profile_complete?: boolean;
 }
 
 /** GET/PATCH /me */
@@ -18,6 +23,9 @@ export interface CustomerProfile extends Customer {
   gender?: 'L' | 'P' | null;
   /** foto profil (Cloudinary) */
   avatar_url?: string | null;
+  profile_complete: boolean;
+  /** persetujuan opsional info event & promo */
+  marketing_opt_in?: boolean;
 }
 
 /** POST /me/avatar/sign: parameter signed upload Cloudinary */
