@@ -411,11 +411,14 @@ export const en: Messages = {
     hasEvents: '{count} events',
     openEvent: 'Open {title}',
   },
-  TicketsLoginRequired: {
+  MyTickets: {
     title: 'My Tickets',
-    heading: 'Hold up! Login is required',
-    body: "Don't worry though, your ticket are securely stored & can only be accessed after authentication",
-    action: 'Log In or Sign Up',
+    guestTitle: 'Hold up! Login is required',
+    guestBody: 'Don’t worry though, your ticket are securely stored & can only be accessed after authentication',
+    login: 'Log In or Sign Up',
+    emptyTitle: 'Oops, no active tickets yet',
+    emptyBody: 'All your event tickets from WAVY are right here. Need any help with your tickets?',
+    help: 'Help Center',
   },
   LoginRequired: {
     title: 'Hold up! Login is required',

@@ -1,15 +1,20 @@
 import { BlurTargetView } from 'expo-blur';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
-import { History, Ticket as TicketIcon } from 'lucide-react-native';
+import { History, MessageCircleQuestion } from 'lucide-react-native';
 import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 
 import { TAB_BAR_SPACE } from '@/components/navigation/floating-tab-bar';
 import { TicketActivitiesCoachmark, type AnchorRect } from '@/components/tickets/ticket-activities-coachmark';
 import { TicketCard } from '@/components/tickets/ticket-card';
-import { TicketsLoginRequired } from '@/components/tickets/tickets-login-required';
-import { PageHeader, Screen } from '@/components/ui/screen';
-import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
+import {
+  MY_TICKETS_EMPTY_ART,
+  MY_TICKETS_GUEST_ART,
+  MyTicketsHeader,
+  MyTicketsHero,
+} from '@/components/tickets/my-tickets-hero';
+import { Screen } from '@/components/ui/screen';
+import { ErrorState, LoadingState } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { useApiResource } from '@/hooks/use-api-resource';
 import { t } from '@/i18n';
@@ -19,9 +24,25 @@ import { useTicketActivitiesOnboarding } from '@/store/ticket-activities-onboard
 import { colors } from '@/theme/tokens';
 import type { Ticket } from '@/types/api';
 
+// Tiket Saya, satu layar dengan tiga keadaan dari sesi asli (bukan dari jumlah tiket):
+//   tamu -> my-tickets.png + Masuk atau Daftar (/login)
+//   login, belum ada tiket -> my-tickets-login.png + Pusat Bantuan (/help), ikon Aktivitas Tiket di header
+//   login, ada tiket -> daftar tiket seperti sebelumnya
+// Sesi yang masih dimuat tidak sampai ke sini (root layout menahan navigator sampai sesi terbaca).
 export default function TicketsScreen() {
   const signedIn = useSession().status === 'signed-in';
-  if (!signedIn) return <TicketsLoginRequired />;
+  if (!signedIn)
+    return (
+      <Screen>
+        <MyTicketsHeader />
+        <MyTicketsHero
+          art={MY_TICKETS_GUEST_ART}
+          title={t('MyTickets.guestTitle')}
+          description={t('MyTickets.guestBody')}
+          action={{ label: t('MyTickets.login'), onPress: () => router.push('/login') }}
+        />
+      </Screen>
+    );
   return <MyTickets />;
 }
 
@@ -63,9 +84,7 @@ function MyTickets() {
   return (
     <Screen>
       <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
-        <PageHeader
-          eyebrow={t('Tickets.eyebrow')}
-          title={t('Tickets.title')}
+        <MyTicketsHeader
           right={
             <Pressable
               ref={activitiesButton}
@@ -83,6 +102,17 @@ function MyTickets() {
           <LoadingState />
         ) : tickets.error && data.length === 0 ? (
           <ErrorState error={tickets.error} onRetry={tickets.reload} />
+        ) : data.length === 0 ? (
+          <MyTicketsHero
+            art={MY_TICKETS_EMPTY_ART}
+            title={t('MyTickets.emptyTitle')}
+            description={t('MyTickets.emptyBody')}
+            action={{
+              label: t('MyTickets.help'),
+              icon: <MessageCircleQuestion color={colors['info-foreground']} size={20} strokeWidth={2} />,
+              onPress: () => router.push('/help'),
+            }}
+          />
         ) : (
           <FlatList
             data={data}
@@ -98,14 +128,6 @@ function MyTickets() {
               </View>
             }
             renderItem={({ item }) => <TicketCard ticket={item} />}
-            ListEmptyComponent={
-              <EmptyState
-                icon={<TicketIcon color={colors['muted-foreground']} size={26} />}
-                title={t('Tickets.emptyTitle')}
-                description={t('Tickets.emptyDescription')}
-                action={{ label: t('Tickets.browse'), onPress: () => router.navigate('/explore') }}
-              />
-            }
             refreshControl={
               <RefreshControl
                 refreshing={tickets.refreshing}
