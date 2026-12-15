@@ -411,6 +411,12 @@ export const en: Messages = {
     hasEvents: '{count} events',
     openEvent: 'Open {title}',
   },
+  TicketsLoginRequired: {
+    title: 'My Tickets',
+    heading: 'Hold up! Login is required',
+    body: "Don't worry though, your ticket are securely stored & can only be accessed after authentication",
+    action: 'Log In or Sign Up',
+  },
   LoginRequired: {
     title: 'Hold up! Login is required',
     body: "Don't worry though, your tickets are securely stored & can only be accessed after authentication",

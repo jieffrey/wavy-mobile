@@ -4,10 +4,10 @@ import { History, Ticket as TicketIcon } from 'lucide-react-native';
 import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 
-import { LoginRequired } from '@/components/auth/login-required';
 import { TAB_BAR_SPACE } from '@/components/navigation/floating-tab-bar';
 import { TicketActivitiesCoachmark, type AnchorRect } from '@/components/tickets/ticket-activities-coachmark';
 import { TicketCard } from '@/components/tickets/ticket-card';
+import { TicketsLoginRequired } from '@/components/tickets/tickets-login-required';
 import { PageHeader, Screen } from '@/components/ui/screen';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
@@ -21,7 +21,7 @@ import type { Ticket } from '@/types/api';
 
 export default function TicketsScreen() {
   const signedIn = useSession().status === 'signed-in';
-  if (!signedIn) return <LoginRequired title={t('Tickets.title')} />;
+  if (!signedIn) return <TicketsLoginRequired />;
   return <MyTickets />;
 }
 

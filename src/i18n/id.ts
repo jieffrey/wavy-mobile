@@ -410,6 +410,12 @@ export const id = {
     hasEvents: '{count} event',
     openEvent: 'Buka {title}',
   },
+  TicketsLoginRequired: {
+    title: 'Tiket Saya',
+    heading: 'Tunggu! Kamu perlu masuk terlebih dahulu',
+    body: 'Jangan khawatir, tiket kamu tersimpan dengan aman dan hanya dapat diakses setelah autentikasi',
+    action: 'Masuk atau Daftar',
+  },
   LoginRequired: {
     title: 'Tunggu dulu! Kamu perlu login',
     body: 'Tenang, tiket kamu tersimpan aman dan hanya bisa dibuka setelah kamu masuk.',
