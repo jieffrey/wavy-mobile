@@ -1,0 +1,45 @@
+import { Image, type ImageSource } from 'expo-image';
+import { View } from 'react-native';
+
+import { Text } from '@/components/ui/text';
+
+// Ukuran area ilustrasi maskot empty state (sama di semua tab Aktivitas Tiket).
+export const ILLUSTRATION_W = 180;
+export const ILLUSTRATION_H = 150;
+
+/**
+ * Empty state Aktivitas Tiket: ilustrasi, judul tebal hitam, deskripsi abu; dipusatkan di ruang yang tersedia.
+ * `illustration` kosong = placeholder bersih berukuran sama (maskot asli menyusul, tinggal isi source).
+ */
+export function ActivityEmptyState({
+  title,
+  description,
+  illustration,
+}: {
+  title: string;
+  description: string;
+  illustration?: ImageSource | number;
+}) {
+  return (
+    <View className="flex-1 items-center justify-center px-8 py-10">
+      {illustration ? (
+        <Image
+          source={illustration}
+          contentFit="contain"
+          style={{ width: ILLUSTRATION_W, height: ILLUSTRATION_H }}
+          accessible={false}
+        />
+      ) : (
+        <View
+          accessible={false}
+          className="rounded-3xl bg-info-subtle"
+          style={{ width: ILLUSTRATION_W, height: ILLUSTRATION_H }}
+        />
+      )}
+      <Text className="mt-6 text-center font-sans-bold text-base leading-6 text-foreground" accessibilityRole="header">
+        {title}
+      </Text>
+      <Text className="mt-2 max-w-[320px] text-center text-sm leading-5 text-muted-foreground">{description}</Text>
+    </View>
+  );
+}

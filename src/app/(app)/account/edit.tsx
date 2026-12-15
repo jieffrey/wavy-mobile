@@ -7,8 +7,9 @@ import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CloseTitleHeader, ProfileAvatar } from '@/components/account/account-parts';
-import { BirthDateSheet, CountrySheet, ProfileMoreSheet, Radio } from '@/components/account/profile-sheets';
+import { BirthDateSheet, CountrySheet, ProfileMoreSheet } from '@/components/account/profile-sheets';
 import { useExitConfirmation } from '@/components/ui/exit-confirmation-sheet';
+import { Radio } from '@/components/ui/radio';
 import { ErrorState, InlineError, LoadingState } from '@/components/ui/states';
 import { MAX_FONT_SCALE, Text } from '@/components/ui/text';
 import { t, type MessageKey } from '@/i18n';

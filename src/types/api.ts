@@ -114,6 +114,8 @@ export interface Order {
   phone?: string;
   /** pemegang per tiket dari checkout (NIK selalu ter-mask dari backend) */
   holders?: { position: number; full_name: string; id_number: string }[];
+  /** pengembalian dana pesanan ini (GET /orders/history & /orders/:id) */
+  refunds?: OrderRefund[];
   /** pengiriman WhatsApp terakhir untuk order ini */
   whatsapp_last?: WhatsAppLog | null;
 }
@@ -184,4 +186,14 @@ export interface TicketActivity {
   /** transfer_out: email penerima; transfer_in: nama/email pengirim */
   counterparty: string | null;
   occurred_at: string;
+}
+
+/** pengembalian dana pada pesanan (orders history: refunds); internal_note tidak pernah dikirim */
+export interface OrderRefund {
+  id: number;
+  reason: string;
+  amount: number | string;
+  created_at: string;
+  handled_at: string | null;
+  customer_message: string;
 }

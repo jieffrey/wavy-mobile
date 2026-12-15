@@ -4,28 +4,12 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
+import { Radio, SheetHandle } from '@/components/ui/radio';
 import { Text } from '@/components/ui/text';
 import { t } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { COUNTRIES, countryName, daysInMonth, monthName, parseYmd, toYmd, type Country } from '@/lib/profile';
 import { colors } from '@/theme/tokens';
-
-/** Garis abu horizontal di tengah atas sheet (penanda bisa digeser). */
-export function SheetHandle() {
-  return <View className="mb-2 mt-3 h-1 w-10 self-center rounded-full bg-input" accessible={false} />;
-}
-
-export function Radio({ checked }: { checked: boolean }) {
-  return (
-    <View
-      className={cn(
-        'h-5 w-5 items-center justify-center rounded-full border-2',
-        checked ? 'border-info' : 'border-input'
-      )}>
-      {checked ? <View className="h-2.5 w-2.5 rounded-full bg-info" /> : null}
-    </View>
-  );
-}
 
 /** Menu titik tiga Edit Profil: satu baris "Hapus Akun". Layar di belakang dibuat blur. */
 export function ProfileMoreSheet({
