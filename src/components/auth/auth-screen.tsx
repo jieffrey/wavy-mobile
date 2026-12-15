@@ -105,8 +105,11 @@ export function AuthScreen() {
 
   // OTP beres: layar akses aman -> sesi disimpan + profil dimuat -> tab Akun, atau Lengkapi Profil bila
   // profile_complete false (redirect guard di app/_layout)
+  // Profil belum lengkap (akun baru): langsung ke Lengkapi Profil tanpa layar akses aman; "Mohon Tunggu..."
+  // baru tampil setelah Buat Akun berhasil (app/complete-profile).
   async function finishLogin(token: string, account: Customer) {
-    setStep('secure');
+    const needsProfile = account.profile_complete === false;
+    if (!needsProfile) setStep('secure');
     const started = Date.now();
     let next = account;
     setApiToken(token);
@@ -115,10 +118,10 @@ export function AuthScreen() {
       setProfile(profile);
       next = customerOf(profile);
     } catch {
-      // profil dimuat ulang di layar Akun; login tetap lanjut
+      // profil dimuat ulang di layar Akun / Lengkapi Profil; login tetap lanjut
     }
     const wait = SECURE_MIN_MS - (Date.now() - started);
-    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    if (!needsProfile && wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
     try {
       await signIn(token, next);
     } catch {
