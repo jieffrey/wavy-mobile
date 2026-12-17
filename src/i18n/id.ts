@@ -864,6 +864,8 @@ export const id = {
       feeQ: 'Apakah harga tiket sudah termasuk biaya lain?',
     },
     seatmap: {
+      brand: 'wavy',
+      foh: 'FOH',
       availableAt: 'Tiket tersedia di',
       stage: 'PANGGUNG',
       imageAlt: 'Gambar denah {n}',

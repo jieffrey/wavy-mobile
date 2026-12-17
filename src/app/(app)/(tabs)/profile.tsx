@@ -132,7 +132,7 @@ function SignedInAccount() {
   return (
     <Screen>
       <View className="px-4 pb-3 pt-2">
-        <Text variant="display" className="text-lg tracking-normal" accessibilityRole="header">
+        <Text variant="display" className="text-[22px] tracking-normal" accessibilityRole="header">
           {t('Account.title')}
         </Text>
       </View>
@@ -143,20 +143,28 @@ function SignedInAccount() {
         }>
         <AccountBanner />
 
-        <View className="px-4 py-4">
+        {/* kartu profil ala LOKET X: menumpuk di bawah banner, nama besar huruf kapital (maks 2 baris) */}
+        <View className="z-10 -mt-12 px-4 pb-2">
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${name}, ${t('AccountPage.openProfile')}`}
             onPress={() => router.push('/account')}
-            className="flex-row items-center gap-3 rounded-xl border border-border bg-background px-4 py-3.5 active:bg-muted">
-            <ProfileAvatar uri={profile?.avatar_url} name={name} size={48} />
-            <View className="flex-1 gap-0.5">
-              <Text className="font-sans-semibold text-base leading-6 text-foreground" numberOfLines={1}>
+            className="flex-row items-center gap-4 rounded-lg border border-border bg-background px-5 py-5 active:bg-muted"
+            style={{
+              shadowColor: colors.foreground,
+              shadowOpacity: 0.06,
+              shadowRadius: 10,
+              shadowOffset: { width: 0, height: 3 },
+              elevation: 2,
+            }}>
+            <ProfileAvatar uri={profile?.avatar_url} name={name} size={60} />
+            <View className="flex-1 gap-1.5">
+              <Text className="font-sans-semibold text-[19px] uppercase leading-[25px] tracking-wide text-foreground" numberOfLines={2}>
                 {name}
               </Text>
-              <Text className="text-xs leading-4 text-muted-foreground">{t('AccountPage.seeProfile')}</Text>
+              <Text className="text-[14px] leading-5 tracking-wide text-muted-foreground">{t('AccountPage.seeProfile')}</Text>
             </View>
-            <ChevronRight color={colors.foreground} size={20} strokeWidth={1.8} />
+            <ChevronRight color={colors.foreground} size={24} strokeWidth={1.8} />
           </Pressable>
         </View>
 

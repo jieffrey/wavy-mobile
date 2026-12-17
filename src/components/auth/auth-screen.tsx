@@ -25,6 +25,7 @@ import {
 } from '@/components/auth/login-parts';
 import { SecureAccessScreen } from '@/components/auth/secure-access';
 import { Button } from '@/components/ui/button';
+import { KeyboardBackdrop } from '@/components/ui/keyboard-backdrop';
 import { InlineError } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { t } from '@/i18n';
@@ -253,6 +254,8 @@ export function AuthScreen() {
           <X color={colors.foreground} size={20} strokeWidth={2.2} />
         </Pressable>
       ) : null}
+
+      <KeyboardBackdrop />
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 justify-end">
         <View

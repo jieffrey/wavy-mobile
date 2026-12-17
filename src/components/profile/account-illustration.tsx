@@ -1,10 +1,10 @@
 import { Image } from 'expo-image';
 import { useWindowDimensions, View } from 'react-native';
 
-// Ilustrasi banner akun tamu (assets/images/account/account-wavy.png, 1536 x 1024). File gambar tidak diubah:
+// Ilustrasi banner akun tamu (assets/images/account/account-wavy-no-login.png, 1536 x 1024). File gambar tidak diubah:
 // bingkai memuat seluruh adegan kubah (tidak ada bagian yang terpotong) dengan bentuk mengikuti kubah: sudut atas
 // membulat besar, sudut bawah kecil, sehingga tepi gelap di sekeliling ilustrasi tidak tampil di latar putih.
-const SOURCE = require('../../../assets/images/account/account-wavy.png') as number;
+const SOURCE = require('../../../assets/images/account/account-wavy-no-login.png') as number;
 const IMG_W = 1536;
 const IMG_H = 1024;
 const CROP = { x: 205, y: 160, w: 1130, h: 700 };
