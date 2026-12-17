@@ -1,8 +1,8 @@
 import { BlurTargetView } from 'expo-blur';
 import { router, useFocusEffect, useIsFocused } from 'expo-router';
 import { History, MessageCircleQuestion } from 'lucide-react-native';
-import { useCallback, useRef, useState, type ComponentRef } from 'react';
-import { FlatList, Pressable, RefreshControl, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { FlatList, Pressable, RefreshControl, useWindowDimensions, View } from 'react-native';
 
 import { TAB_BAR_SPACE } from '@/components/navigation/floating-tab-bar';
 import { TicketActivitiesCoachmark, type AnchorRect } from '@/components/tickets/ticket-activities-coachmark';
@@ -47,22 +47,38 @@ export default function TicketsScreen() {
 }
 
 const openActivities = () => router.push('/ticket-activities');
+// jeda sampai transisi layar (mis. selesai login) & safe area selesai, sebelum posisi ikon diukur
+const SETTLE_MS = 450;
 
 function MyTickets() {
   const { customer } = useSession();
   const focused = useIsFocused();
+  const screen = useWindowDimensions();
   const onboarding = useTicketActivitiesOnboarding(customer?.id ?? null);
   const activitiesButton = useRef<ComponentRef<typeof Pressable>>(null);
   const blurTarget = useRef<ComponentRef<typeof View>>(null);
   const [anchor, setAnchor] = useState<AnchorRect | null>(null);
-  // posisi ikon di layar (untuk lingkaran sorot coachmark), diukur setelah header tersusun
+  // Posisi ikon di layar (untuk lingkaran sorot coachmark). Diukur sesudah layar diam: tepat setelah login, tab
+  // ini tersusun saat transisi masih berjalan dan padding status bar belum terpasang, sehingga ukuran pertama
+  // terlalu ke atas. Tiap perubahan tata letak (header bergeser, layar diputar) menjadwalkan ukur ulang.
+  const measureTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const measureAnchor = useCallback(() => {
-    requestAnimationFrame(() =>
+    if (measureTimer.current) clearTimeout(measureTimer.current);
+    measureTimer.current = setTimeout(() => {
       activitiesButton.current?.measureInWindow((x, y, width, height) => {
         if (width > 0) setAnchor({ x, y, width, height });
-      })
-    );
+      });
+    }, SETTLE_MS);
   }, []);
+  useEffect(() => {
+    if (focused && onboarding.pending) measureAnchor();
+  }, [focused, onboarding.pending, screen.width, screen.height, measureAnchor]);
+  useEffect(
+    () => () => {
+      if (measureTimer.current) clearTimeout(measureTimer.current);
+    },
+    []
+  );
   const tickets = useApiResource('tickets', () => apiGet<Ticket[]>('/tickets'));
   const data = tickets.data ?? [];
   const { refresh } = tickets;
@@ -83,7 +99,7 @@ function MyTickets() {
 
   return (
     <Screen>
-      <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
+      <BlurTargetView ref={blurTarget} style={{ flex: 1 }} onLayout={measureAnchor}>
         <MyTicketsHeader
           right={
             <Pressable
