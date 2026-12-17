@@ -3,7 +3,6 @@ import { useMemo, useState, type ReactElement } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ACTIVITY_ART } from '@/components/ticket-activities/activity-art';
 import { ActivityEmptyState } from '@/components/ticket-activities/activity-empty-state';
 import { ActivityRow, RefundRow } from '@/components/ticket-activities/activity-rows';
 import {
@@ -12,6 +11,7 @@ import {
   type TransferDirection,
   type TransferFilter,
 } from '@/components/ticket-activities/transfer-controls';
+import { ACTIVITY_ART } from '@/components/ticket-activities/illustration-slot';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import type { Resource } from '@/hooks/use-api-resource';
 import { t } from '@/i18n';

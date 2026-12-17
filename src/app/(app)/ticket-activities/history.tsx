@@ -4,9 +4,8 @@ import { useMemo } from 'react';
 import { FlatList, Pressable, RefreshControl, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ACTIVITY_ART } from '@/components/ticket-activities/activity-art';
 import { ActivityRow } from '@/components/ticket-activities/activity-rows';
-import { IllustrationSlot } from '@/components/ticket-activities/illustration-slot';
+import { ACTIVITY_ART, IllustrationSlot } from '@/components/ticket-activities/illustration-slot';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { useApiResource } from '@/hooks/use-api-resource';
