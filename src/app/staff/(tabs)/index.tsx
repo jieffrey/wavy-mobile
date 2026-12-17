@@ -12,7 +12,6 @@ import { ApiError } from '@/lib/api';
 import { deviceStorage } from '@/lib/device-storage';
 import { formatDate, formatTime } from '@/lib/format';
 import { staffGet, type StaffEvent } from '@/lib/staff/api';
-import { useStaffSession } from '@/store/staff-session';
 import { colors } from '@/theme/tokens';
 
 // ilustrasi empty state (sama dengan tab Pembelian di Aktivitas Tiket)
@@ -42,7 +41,6 @@ async function fetchEvents(): Promise<Loaded> {
  * (PLAN-v3 §7.3 #1); data tiket per event diunduh di layar event.
  */
 export default function StaffEventsScreen() {
-  const session = useStaffSession();
   const [state, setState] = useState<Loaded | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const loading = state === null;
@@ -64,7 +62,7 @@ export default function StaffEventsScreen() {
 
   return (
     <Screen>
-      <PageHeader eyebrow={session.staff?.organizer.name} title={t('Staff.events.title')} />
+      <PageHeader title={t('Staff.events.title')} />
       <StaffBanner />
       {loading ? (
         <LoadingState label={t('Staff.events.loading')} />

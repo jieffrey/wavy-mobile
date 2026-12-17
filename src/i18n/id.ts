@@ -1018,6 +1018,8 @@ export const id = {
       logoutText: 'Data tiket yang diunduh akan dihapus dari HP ini.',
       logoutPending: '{n} scan belum tersinkron dan akan hilang. Sinkronkan dulu bila bisa.',
       cancel: 'Batal',
+      saveSuccessTitle: 'Profil berhasil diperbarui!',
+      saveSuccessBody: 'Detail profil Anda sudah diperbarui.',
     },
   },
   OrderStatus: {

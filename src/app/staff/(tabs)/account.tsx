@@ -35,9 +35,13 @@ export default function StaffAccountScreen() {
   const leaving = useRef(false);
   const name = staff?.name?.trim() || staff?.email || '';
 
-  async function askLogout() {
-    setPending(await pendingScanCount().catch(() => 0));
+  function askLogout() {
+    setPending(0);
     setLogoutOpen(true);
+    // muat jumlah scan belum terkirim di latar belakang — jangan menahan sheet (db bisa lambat/hang di web)
+    void pendingScanCount()
+      .then(setPending)
+      .catch(() => {});
   }
 
   return (

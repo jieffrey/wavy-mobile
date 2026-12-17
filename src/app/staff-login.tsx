@@ -1,12 +1,11 @@
 import { router, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ShieldCheck } from 'lucide-react-native';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardAvoidingView, Platform, ScrollView, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { LoginBackdrop } from '@/components/brand/login-backdrop';
-import { WavyLogo } from '@/components/brand/wavy-logo';
+import { AuthCarousel } from '@/components/auth/auth-carousel';
+import { BlueButton, EmailField } from '@/components/auth/login-parts';
 import { Button } from '@/components/ui/button';
 import { InlineError } from '@/components/ui/states';
 import { Input } from '@/components/ui/input';
@@ -16,11 +15,11 @@ import { ApiError } from '@/lib/api';
 import { errorMessage } from '@/lib/error-message';
 import { staffPost, type StaffLogin } from '@/lib/staff/api';
 import { useStaffSession } from '@/store/staff-session';
-import { colors } from '@/theme/tokens';
 
 /**
  * Masuk sebagai petugas gate (email + kata sandi dari EO/admin). Dipakai juga untuk login ulang saat token
  * kedaluwarsa — antrean scan offline tetap tersimpan dan dikirim setelah masuk.
+ * Tampilan mengikuti login pelanggan (AuthCarousel + panel putih) tanpa tombol Google.
  */
 export default function StaffLoginScreen() {
   const session = useStaffSession();
@@ -28,6 +27,9 @@ export default function StaffLoginScreen() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [panelH, setPanelH] = useState(360);
+  const { width, height: screenH } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const reauth = session.status === 'signed-in';
 
   async function submit() {
@@ -50,59 +52,66 @@ export default function StaffLoginScreen() {
   return (
     <View className="flex-1 bg-background">
       <StatusBar style="light" />
-      <View className="overflow-hidden pb-9">
-        <LoginBackdrop />
-        <SafeAreaView edges={['top']} className="items-start gap-2 px-5 pt-6">
-          <View className="flex-row items-center gap-2.5">
-            <WavyLogo size={36} color={colors['primary-foreground']} />
-            <Text variant="display" className="text-3xl text-primary-foreground">
-              Wavy
-            </Text>
-          </View>
-          <View className="flex-row items-center gap-2 rounded-full bg-primary-foreground/20 px-3 py-1">
-            <ShieldCheck color={colors['primary-foreground']} size={14} />
-            <Text className="text-xs font-sans-semibold text-primary-foreground">{t('Staff.login.badge')}</Text>
-          </View>
-        </SafeAreaView>
-      </View>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="-mt-6 flex-1">
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          className="flex-1 rounded-t-3xl bg-background"
-          contentContainerClassName="gap-5 px-5 pb-8 pt-6">
-          <View className="gap-1">
-            <Text variant="display" className="text-2xl" accessibilityRole="header">
-              {reauth ? t('Staff.login.reauthTitle') : t('Staff.login.title')}
-            </Text>
-            <Text className="text-muted-foreground">{reauth ? t('Staff.login.reauthPrompt') : t('Staff.login.prompt')}</Text>
-          </View>
-          <Input
-            label={t('Staff.login.email')}
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="email"
-            keyboardType="email-address"
-            textContentType="emailAddress"
-            editable={!loading}
-          />
-          <Input
-            label={t('Staff.login.password')}
-            value={password}
-            onChangeText={setPassword}
-            password
-            textContentType="password"
-            returnKeyType="go"
-            onSubmitEditing={submit}
-            editable={!loading}
-          />
-          {error ? <InlineError message={error} /> : null}
-          <Button label={loading ? t('Staff.login.submitting') : t('Staff.login.submit')} loading={loading} onPress={submit} size="lg" />
-          {!reauth ? (
-            <Button label={t('Staff.login.backToCustomer')} variant="ghost" onPress={() => router.replace('/login')} disabled={loading} />
-          ) : null}
-        </ScrollView>
+      {/* latar & ilustrasi sama dengan login pelanggan */}
+      <AuthCarousel width={width} height={screenH} top={insets.top + 56} bottom={panelH} />
+
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 justify-end">
+        <View
+          className="overflow-hidden rounded-t-[28px] bg-background"
+          onLayout={(e) => setPanelH(e.nativeEvent.layout.height)}
+          style={{ maxHeight: screenH - insets.top - 56 }}>
+          <ScrollView
+            bounces={false}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerClassName="gap-5 px-6 pt-3"
+            contentContainerStyle={{ paddingBottom: insets.bottom + 20 }}>
+            <View className="h-1 w-10 self-center rounded-full bg-border" accessible={false} />
+            <View className="gap-1 pt-2">
+              <Text variant="display" className="text-2xl" accessibilityRole="header">
+                {reauth ? t('Staff.login.reauthTitle') : t('Staff.login.title')}
+              </Text>
+              <Text className="text-muted-foreground">{reauth ? t('Staff.login.reauthPrompt') : t('Staff.login.prompt')}</Text>
+            </View>
+            <EmailField
+              placeholder={t('Staff.login.email')}
+              accessibilityLabel={t('Staff.login.email')}
+              value={email}
+              onChangeText={(v) => {
+                setEmail(v);
+                setError('');
+              }}
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              keyboardType="email-address"
+              textContentType="emailAddress"
+              editable={!loading}
+            />
+            <Input
+              label={t('Staff.login.password')}
+              value={password}
+              onChangeText={(v) => {
+                setPassword(v);
+                setError('');
+              }}
+              password
+              textContentType="password"
+              returnKeyType="go"
+              onSubmitEditing={submit}
+              editable={!loading}
+            />
+            {error ? <InlineError message={error} /> : null}
+            <BlueButton
+              label={loading ? t('Staff.login.submitting') : t('Staff.login.submit')}
+              loading={loading}
+              onPress={submit}
+            />
+            {!reauth ? (
+              <Button label={t('Staff.login.backToCustomer')} variant="ghost" onPress={() => router.replace('/login')} disabled={loading} />
+            ) : null}
+          </ScrollView>
+        </View>
       </KeyboardAvoidingView>
     </View>
   );
