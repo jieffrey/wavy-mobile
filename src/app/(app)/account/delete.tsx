@@ -36,8 +36,9 @@ export default function DeleteAccountScreen() {
   const [fieldError, setFieldError] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  // email sudah diketik = proses berjalan; X / back meminta konfirmasi (Batal = pilihan eksplisit, langsung kembali)
-  const { sheet: exitSheet, allowLeave } = useExitConfirmation(email.trim() !== '' && !loading);
+  // X selalu meminta konfirmasi "Tinggalkan halaman ini?"; tombol back / gesture hanya setelah email diketik
+  // (proses berjalan). Batal = pilihan eksplisit, langsung kembali ke Edit Profil.
+  const { sheet: exitSheet, allowLeave, confirmLeave } = useExitConfirmation(email.trim() !== '' && !loading);
 
   async function handleContinue() {
     const checked = validateForm<typeof loginSchema, 'email'>(loginSchema, { email });
@@ -66,7 +67,15 @@ export default function DeleteAccountScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <CloseTitleHeader title={t('DeleteAccount.title')} closeLabel={t('DeleteAccount.close')} />
+      <CloseTitleHeader
+        title={t('DeleteAccount.title')}
+        closeLabel={t('DeleteAccount.close')}
+        onClose={
+          loading
+            ? () => {}
+            : () => confirmLeave(() => (router.canGoBack() ? router.back() : router.replace('/account/edit')))
+        }
+      />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
         <ScrollView
           keyboardShouldPersistTaps="handled"

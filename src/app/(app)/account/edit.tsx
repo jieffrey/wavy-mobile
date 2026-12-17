@@ -128,7 +128,7 @@ function EditProfileForm({ profile }: { profile: CustomerProfile }) {
 
   // keluar dari halaman ubah akun (X, tombol back, gesture) selalu dikonfirmasi dulu, seperti halaman Hapus Akun
   // LOKET X; setelah berhasil menyimpan, allowLeave() melepas tahanan
-  const { sheet: exitSheet, allowLeave } = useExitConfirmation(!saving);
+  const { sheet: exitSheet, allowLeave, confirmLeave } = useExitConfirmation(!saving);
 
   function change<K extends keyof Form>(key: K, value: Form[K], field?: FieldKey) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -216,6 +216,11 @@ function EditProfileForm({ profile }: { profile: CustomerProfile }) {
         <CloseTitleHeader
           title={t('EditProfile.title')}
           closeLabel={t('EditProfile.close')}
+          onClose={
+            saving
+              ? () => {}
+              : () => confirmLeave(() => (router.canGoBack() ? router.back() : router.replace('/profile')))
+          }
           right={
             <Pressable
               accessibilityRole="button"
