@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { CircleAlert, Inbox } from 'lucide-react-native';
@@ -25,19 +26,31 @@ export function EmptyState({
   description,
   action,
   icon,
+  illustration,
   className,
 }: {
   title: string;
   description?: string;
   action?: { label: string; onPress: () => void };
   icon?: ReactNode;
+  /** ilustrasi maskot (require png) + rasio lebar/tinggi; menggantikan ikon bulat bila diisi */
+  illustration?: { source: number; ratio: number };
   className?: string;
 }) {
   return (
     <View className={cn('flex-1 items-center justify-center gap-3 p-8', className)}>
-      <View className="h-14 w-14 items-center justify-center rounded-full bg-muted">
-        {icon ?? <Inbox color={colors['muted-foreground']} size={26} />}
-      </View>
+      {illustration ? (
+        <Image
+          source={illustration.source}
+          contentFit="contain"
+          accessible={false}
+          style={{ width: '100%', maxWidth: 280, aspectRatio: illustration.ratio, marginBottom: 8 }}
+        />
+      ) : (
+        <View className="h-14 w-14 items-center justify-center rounded-full bg-muted">
+          {icon ?? <Inbox color={colors['muted-foreground']} size={26} />}
+        </View>
+      )}
       <Text variant="display" className="text-center text-lg">
         {title}
       </Text>

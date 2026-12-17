@@ -11,6 +11,8 @@ import { cn } from '@/lib/cn';
 import { formatTime } from '@/lib/format';
 import { scanHistory, type ScanRow } from '@/lib/staff/db';
 
+const SCAN_HISTORY_ART = require('../../../../assets/images/account/scan-history.png') as number;
+
 /** Riwayat scan di HP ini + status sinkron per item (menunggu / tersinkron / ditolak server). */
 export default function StaffHistoryScreen() {
   const [rows, setRows] = useState<ScanRow[]>([]);
@@ -26,8 +28,10 @@ export default function StaffHistoryScreen() {
       <FlatList
         data={rows}
         keyExtractor={(r) => r.client_scan_id}
-        contentContainerClassName="gap-2 px-4 pb-8"
-        ListEmptyComponent={<EmptyState title={t('Staff.history.empty')} />}
+        contentContainerClassName="grow gap-2 px-4 pb-8"
+        ListEmptyComponent={
+          <EmptyState title={t('Staff.history.empty')} illustration={{ source: SCAN_HISTORY_ART, ratio: 1165 / 967 }} />
+        }
         renderItem={({ item: r }) => (
           <View className="flex-row items-center gap-3 rounded-xl border border-border p-3">
             <View
