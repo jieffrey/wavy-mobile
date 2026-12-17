@@ -1,5 +1,5 @@
 import { usePreventRemove } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { BottomSheet } from '@/components/ui/bottom-sheet';
@@ -72,21 +72,43 @@ export function ExitConfirmationSheet({
 }
 
 /**
- * Pasang konfirmasi keluar pada layar: selama `active`, X / tombol back / gesture kembali ditahan dan sheet
- * muncul. "Keluar Halaman" menutup sheet dulu, lalu melanjutkan navigasi yang tadi ditahan.
- * Kembalikan `sheet` (render di layar) dan `allowLeave` (panggil sebelum navigasi yang memang diinginkan,
- * mis. setelah berhasil menyimpan).
+ * Pasang konfirmasi keluar pada layar: selama `active`, tombol back / gesture kembali ditahan dan sheet muncul.
+ * "Keluar Halaman" menutup sheet dulu, lalu melanjutkan navigasi yang tadi ditahan.
+ * Kembalikan `sheet` (render di layar), `allowLeave` (panggil sebelum navigasi yang memang diinginkan, mis.
+ * setelah berhasil menyimpan), dan `confirmLeave(go)` untuk tombol X: selalu menampilkan sheet (apa pun `active`),
+ * lalu menjalankan `go` hanya bila pengguna memilih keluar.
  */
 export function useExitConfirmation(active: boolean) {
   const [visible, setVisible] = useState(false);
   const blocked = useRef<(() => void) | null>(null);
   const leaving = useRef(false);
+  // navigasi dari confirmLeave sudah dikonfirmasi: jangan ditahan lagi oleh usePreventRemove
+  const confirmed = useRef(false);
+  const release = useRef<() => void>(() => {});
 
   const allowLeave = usePreventRemove(active, ({ repeat }) => {
+    if (confirmed.current) {
+      release.current();
+      repeat();
+      return;
+    }
     blocked.current = repeat;
     leaving.current = false;
     setVisible(true);
   });
+  useEffect(() => {
+    release.current = allowLeave;
+  }, [allowLeave]);
+
+  const confirmLeave = useCallback((go: () => void) => {
+    blocked.current = () => {
+      confirmed.current = true;
+      go();
+      confirmed.current = false;
+    };
+    leaving.current = false;
+    setVisible(true);
+  }, []);
 
   const onContinue = useCallback(() => {
     leaving.current = false;
@@ -110,5 +132,5 @@ export function useExitConfirmation(active: boolean) {
   const sheet = (
     <ExitConfirmationSheet visible={visible} onContinue={onContinue} onLeave={onLeave} onClosed={onClosed} />
   );
-  return { sheet, allowLeave };
+  return { sheet, allowLeave, confirmLeave };
 }
