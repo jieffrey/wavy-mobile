@@ -508,13 +508,6 @@ export const en: Messages = {
       contactCta: 'Contact Customer Service',
       unavailableBody: 'In-app Customer Service is being prepared. Meanwhile, check the questions above.',
     },
-    askWavy: 'Ask Wavy',
-    askWavyHint: 'Open Wavy help chat',
-    askWavySoon: {
-      title: 'Ask Wavy is coming soon',
-      body: 'We\'re preparing Wavy help chat. Meanwhile, you can check the frequently asked questions on this page.',
-      ok: 'Got it',
-    },
   },
   Account: {
     title: 'Account',

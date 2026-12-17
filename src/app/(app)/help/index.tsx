@@ -1,14 +1,13 @@
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ASK_WAVY_CLEARANCE, AskWavyButton } from '@/components/help/ask-wavy-button';
 import { FaqList } from '@/components/help/faq-list';
 import { NeedHelpCard } from '@/components/help/need-help-card';
 import { BackHeader } from '@/components/ui/back-header';
 import { t } from '@/i18n';
 
-// Pusat Bantuan: header tetap (di luar ScrollView), FAQ accordion + lihat lebih banyak, kartu
-// "Masih Butuh Bantuan?", dan tombol mengambang Ask Wavy. Terbuka untuk tamu.
+// Pusat Bantuan: header tetap (di luar ScrollView), FAQ accordion + lihat lebih banyak,
+// dan kartu "Masih Butuh Bantuan?". Terbuka untuk tamu.
 export default function HelpScreen() {
   const insets = useSafeAreaInsets();
   return (
@@ -17,11 +16,10 @@ export default function HelpScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerClassName="w-full max-w-[640px] self-center gap-6 px-4 pt-5"
-        contentContainerStyle={{ paddingBottom: insets.bottom + ASK_WAVY_CLEARANCE }}>
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
         <FaqList />
         <NeedHelpCard />
       </ScrollView>
-      <AskWavyButton />
     </View>
   );
 }
