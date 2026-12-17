@@ -62,8 +62,8 @@ interface VerifyResult {
 type GooglePoll = { status: 'pending' | 'ok' | 'error'; access_token?: string; code?: string };
 
 /** Hasil login Google untuk id sesi ini; null bila belum ada setelah beberapa kali dicoba. */
-async function pollGoogle(session: string): Promise<GooglePoll | null> {
-  for (let i = 0; i < 4; i++) {
+async function pollGoogle(session: string, tries = 6): Promise<GooglePoll | null> {
+  for (let i = 0; i < tries; i++) {
     try {
       const res = await apiGet<GooglePoll>(`/auth/google/poll?session=${session}`);
       if (res.status !== 'pending') return res;
@@ -266,8 +266,14 @@ export function AuthScreen() {
       } else {
         // tab ditutup tanpa hasil di tautan (✕, atau tombol Kembali ke Wavy di halaman cadangan Android):
         // ambil hasilnya dari server (beberapa kali, jeda singkat)
-        const polled = await pollGoogle(session);
-        if (!polled) return; // memang dibatalkan pengguna: kembali ke layar masuk tanpa pesan
+        // status=pending: server sudah menerima login Google dan sedang menyelesaikannya, tunggu lebih lama
+        const pending = !!url && /[?&]status=pending/.test(url);
+        const polled = await pollGoogle(session, pending ? 20 : 6);
+        if (!polled) {
+          // tanpa hasil: memang dibatalkan pengguna (tanpa pesan), kecuali server sudah menerima login
+          if (pending) setError(t('Auth.googleFailed'));
+          return;
+        }
         token = polled.access_token ?? '';
         code = polled.code ?? '';
       }
