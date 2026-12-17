@@ -359,8 +359,8 @@ export const id = {
     },
     logoutConfirm: {
       title: 'Keluar dari Wavy?',
-      body: 'Kamu perlu masuk lagi dengan kode OTP email.',
-      cancel: 'Batal',
+      body: 'Kamu perlu masuk lagi dengan email atau Google untuk melihat tiketmu.',
+      cancel: 'Tetap Masuk',
       confirm: 'Keluar',
     },
   },

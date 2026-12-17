@@ -11,7 +11,7 @@ import {
   ShieldUser,
   Star,
 } from 'lucide-react-native';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { AccountBanner, ProfileAvatar } from '@/components/account/account-parts';
@@ -21,6 +21,7 @@ import { AccountIllustration } from '@/components/profile/account-illustration';
 import { AccountInfoLinks, AccountPreferences, AccountRow } from '@/components/profile/account-links';
 import { FollowUs } from '@/components/profile/follow-us';
 import { LanguageSheet } from '@/components/profile/language-sheet';
+import { ExitConfirmationSheet } from '@/components/ui/exit-confirmation-sheet';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { t } from '@/i18n';
@@ -113,21 +114,10 @@ function SignedInAccount() {
   const { customer, signOut } = useSession();
   const { profile, refreshing, refresh } = useProfile();
   const [languageOpen, setLanguageOpen] = useState(false);
+  // konfirmasi keluar akun memakai sheet yang sama dengan "tinggalkan halaman" di Edit Akun
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const loggingOut = useRef(false);
   const name = profile?.name?.trim() || customer?.name?.trim() || customer?.email || '';
-
-  function confirmLogout() {
-    Alert.alert(t('Profile.logoutConfirm.title'), t('Profile.logoutConfirm.body'), [
-      { text: t('Profile.logoutConfirm.cancel'), style: 'cancel' },
-      {
-        text: t('Profile.logoutConfirm.confirm'),
-        style: 'destructive',
-        onPress: () => {
-          clearProfile();
-          signOut();
-        },
-      },
-    ]);
-  }
 
   return (
     <Screen>
@@ -201,7 +191,7 @@ function SignedInAccount() {
 
         <Pressable
           accessibilityRole="button"
-          onPress={confirmLogout}
+          onPress={() => setLogoutOpen(true)}
           className="h-16 flex-row items-center gap-4 px-4 active:bg-muted">
           <LogOut color={colors.destructive} size={24} strokeWidth={1.7} />
           <Text className="flex-1 font-sans-medium text-[15px] leading-5 text-destructive">
@@ -210,6 +200,27 @@ function SignedInAccount() {
         </Pressable>
       </ScrollView>
       <LanguageSheet visible={languageOpen} onClose={() => setLanguageOpen(false)} returnTo="/profile" />
+      <ExitConfirmationSheet
+        visible={logoutOpen}
+        texts={{
+          title: t('Profile.logoutConfirm.title'),
+          body: t('Profile.logoutConfirm.body'),
+          continue: t('Profile.logoutConfirm.cancel'),
+          leave: t('Profile.logoutConfirm.confirm'),
+        }}
+        onContinue={() => setLogoutOpen(false)}
+        onLeave={() => {
+          loggingOut.current = true;
+          setLogoutOpen(false);
+        }}
+        onClosed={() => {
+          // keluar setelah sheet selesai turun supaya layar tidak berganti di tengah animasi
+          if (!loggingOut.current) return;
+          loggingOut.current = false;
+          clearProfile();
+          signOut();
+        }}
+      />
     </Screen>
   );
 }

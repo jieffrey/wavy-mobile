@@ -360,9 +360,9 @@ export const en: Messages = {
     },
     logoutConfirm: {
       title: 'Sign out of Wavy?',
-      body: 'You will need to sign in again with an email OTP code.',
-      cancel: 'Cancel',
-      confirm: 'Sign out',
+      body: "You'll need to sign in again with email or Google to see your tickets.",
+      cancel: 'Stay Signed In',
+      confirm: 'Sign Out',
     },
   },
   Locale: {
