@@ -207,14 +207,24 @@ export function AuthScreen() {
     }
     const returnUrl = Linking.createURL('auth/google');
     setGoogleLoading(true);
+    // Android: tautan kembali kadang dibuka sistem sebagai deep link biasa, bukan diserahkan ke sesi browser.
+    // Tangkap juga lewat Linking, lalu tutup tab browser-nya.
+    let linked: string | null = null;
+    const sub = Linking.addEventListener('url', ({ url }) => {
+      if (url.startsWith(returnUrl)) {
+        linked = url;
+        WebBrowser.dismissBrowser().catch(() => undefined);
+      }
+    });
     try {
       const result = await WebBrowser.openAuthSessionAsync(
         `${base}/auth/google/start?redirect=${encodeURIComponent(returnUrl)}`,
         returnUrl
       );
+      const url = result.type === 'success' ? result.url : linked;
       // ditutup/dibatalkan pengguna: kembali ke layar masuk tanpa pesan
-      if (result.type !== 'success') return;
-      const params = Linking.parse(result.url).queryParams ?? {};
+      if (!url) return;
+      const params = Linking.parse(url).queryParams ?? {};
       const token = typeof params.token === 'string' ? params.token : '';
       const code = typeof params.error === 'string' ? params.error : '';
       if (!token) {
@@ -232,6 +242,7 @@ export function AuthScreen() {
       setApiToken(null);
       setError(err instanceof ApiError && err.status === 0 ? errorMessage(err) : t('Auth.googleFailed'));
     } finally {
+      sub.remove();
       setGoogleLoading(false);
     }
   }
@@ -292,7 +303,9 @@ export function AuthScreen() {
         </Pressable>
       ) : null}
 
-      <KeyboardBackdrop />
+      {/* hanya iOS: keyboard iOS tembus pandang. Di Android hook keyboard Reanimated mematikan resize jendela
+          bawaan sehingga panel tertutup keyboard, jadi tidak dipasang. */}
+      {Platform.OS === 'ios' ? <KeyboardBackdrop /> : null}
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 justify-end">
         <View
