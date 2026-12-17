@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ProfileReadyScreen } from '@/components/complete-profile/profile-ready-screen';
 import { CloseTitleHeader } from '@/components/account/account-parts';
+import { useExitConfirmation } from '@/components/ui/exit-confirmation-sheet';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { InlineError } from '@/components/ui/states';
@@ -12,15 +14,23 @@ import { errorMessage } from '@/lib/error-message';
 import { staffPatch, type StaffProfile } from '@/lib/staff/api';
 import { useStaffSession } from '@/store/staff-session';
 
-/** Ubah Profil petugas: nama (email & penyelenggara hanya dibaca; diatur penyelenggara). */
+/**
+ * Ubah Profil petugas: nama (email & penyelenggara hanya dibaca; diatur penyelenggara).
+ * Simpan → loading → layar sukses (ProfileReadyScreen) → hitung mundur 2 detik → Akun.
+ * Konfirmasi "tinggalkan halaman" hanya muncul bila ada perubahan belum disimpan.
+ */
 export default function StaffProfileScreen() {
   const insets = useSafeAreaInsets();
   const session = useStaffSession();
   const staff = session.staff;
   const [name, setName] = useState(staff?.name ?? '');
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
   const dirty = name.trim() !== (staff?.name ?? '').trim();
+
+  // konfirmasi keluar: aktif hanya bila ada perubahan & belum sedang menyimpan
+  const { sheet: exitSheet, allowLeave, confirmLeave } = useExitConfirmation(dirty && !saving && !saved);
 
   async function save() {
     if (name.trim().length < 2) return setError(t('Staff.account.errName'));
@@ -29,7 +39,8 @@ export default function StaffProfileScreen() {
     try {
       const updated = await staffPatch<StaffProfile>('/staff/me', { name: name.trim() });
       await session.updateStaff(updated);
-      router.back();
+      setSaved(true);
+      allowLeave();
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -37,9 +48,32 @@ export default function StaffProfileScreen() {
     }
   }
 
+  function goBack() {
+    if (router.canGoBack()) router.back();
+    else router.replace('/staff/account');
+  }
+
+  // layar sukses tampil hanya setelah backend mengonfirmasi (saved = true)
+  if (saved) {
+    return (
+      <ProfileReadyScreen
+        onDone={() => router.replace('/staff/account')}
+        title={t('Staff.account.saveSuccessTitle')}
+        body={t('Staff.account.saveSuccessBody')}
+      />
+    );
+  }
+
   return (
     <View className="flex-1 bg-background">
-      <CloseTitleHeader title={t('Staff.account.editProfile')} closeLabel={t('Common.close')} onClose={() => router.back()} />
+      <CloseTitleHeader
+        title={t('Staff.account.editProfile')}
+        closeLabel={t('Common.close')}
+        onClose={() => {
+          if (dirty) confirmLeave(goBack);
+          else goBack();
+        }}
+      />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-5 px-4 pt-4">
           <Input
@@ -67,6 +101,7 @@ export default function StaffProfileScreen() {
           />
         </View>
       </KeyboardAvoidingView>
+      {exitSheet}
     </View>
   );
 }

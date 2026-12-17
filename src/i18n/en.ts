@@ -1019,6 +1019,8 @@ export const en: Messages = {
       logoutText: 'Downloaded ticket data will be removed from this phone.',
       logoutPending: '{n} scans are not synced yet and will be lost. Sync first if you can.',
       cancel: 'Cancel',
+      saveSuccessTitle: 'Profile updated successfully!',
+      saveSuccessBody: 'Your profile details are up to date.',
     },
   },
   OrderStatus: {

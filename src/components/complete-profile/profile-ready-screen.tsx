@@ -17,7 +17,7 @@ export const REDIRECT_SECONDS = 2;
  * saat app sempat di latar belakang: begitu aktif lagi dan tenggat lewat, langsung selesai. Timer dibersihkan
  * saat unmount.
  */
-export function ProfileReadyScreen({ onDone }: { onDone: () => void }) {
+export function ProfileReadyScreen({ onDone, title, body }: { onDone: () => void; title?: string; body?: string }) {
   const [left, setLeft] = useState(REDIRECT_SECONDS);
   const done = useRef(false);
   const onDoneRef = useRef(onDone);
@@ -62,10 +62,10 @@ export function ProfileReadyScreen({ onDone }: { onDone: () => void }) {
         <Text
           className="mt-8 text-center font-sans-bold text-[26px] leading-9 text-foreground"
           accessibilityRole="header">
-          {t('CompleteProfile.successTitle')}
+          {title ?? t('CompleteProfile.successTitle')}
         </Text>
         <Text className="mt-3 max-w-[320px] text-center text-base leading-6 text-muted-foreground">
-          {t('CompleteProfile.successBody')}
+          {body ?? t('CompleteProfile.successBody')}
         </Text>
         <View className="mt-6">
           <LoadingDots tone="muted" />

@@ -99,7 +99,10 @@ export function StaffSessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    await Promise.all([...signOutListeners].map((fn) => fn().catch(() => {})));
+    // listener (wipeAll → expo-sqlite) bisa lambat/hang di web — batasi waktu tunggu supaya sesi
+    // tetap terhapus dan pengguna tetap dialihkan
+    const listeners = Promise.all([...signOutListeners].map((fn) => fn().catch(() => {})));
+    await Promise.race([listeners, new Promise((resolve) => setTimeout(resolve, 3000))]);
     await deviceStorage.remove(KEY).catch(() => {});
     setStaffToken(null);
     setStored(null);
