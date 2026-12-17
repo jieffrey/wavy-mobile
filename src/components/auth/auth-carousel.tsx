@@ -22,11 +22,13 @@ import { colors } from '@/theme/tokens';
 // titik di pojok; latar berganti halus mengikuti geseran. Ilustrasi menempel di bawah, di belakang panel putih.
 
 const SLIDES: { key: 'account' | 'experience' | 'skip'; bg: string; image: number; ratio: number }[] = [
-  { key: 'account', bg: colors.navy, image: require('../../../assets/images/auth/auth-slide-account.png'), ratio: 720 / 850 },
-  { key: 'experience', bg: colors.info, image: require('../../../assets/images/auth/auth-slide-experience.png'), ratio: 720 / 775 },
-  { key: 'skip', bg: colors.primary, image: require('../../../assets/images/auth/auth-slide-skip.png'), ratio: 720 / 901 },
+  { key: 'account', bg: colors.navy, image: require('../../../assets/images/auth/auth-slide-account.png'), ratio: 720 / 735 },
+  { key: 'experience', bg: colors.info, image: require('../../../assets/images/auth/auth-slide-experience.png'), ratio: 720 / 706 },
+  { key: 'skip', bg: colors.primary, image: require('../../../assets/images/auth/auth-slide-skip.png'), ratio: 720 / 856 },
 ];
 const AUTO_MS = 3800;
+// seberapa jauh ilustrasi masuk ke balik panel putih (px), supaya tepi bawahnya tidak terlihat
+const ART_OVERLAP = 44;
 
 /** Sorot lampu dari atas + pola titik di pojok kanan atas, seperti latar LOKET X. */
 function Lights({ width, height }: { width: number; height: number }) {
@@ -89,10 +91,11 @@ export function AuthCarousel({ width, height, top, bottom }: { width: number; he
     return () => clearTimeout(timer);
   }, [index, dragging, width, reduceMotion]);
 
-  // ruang untuk ilustrasi: dari bawah blok teks sampai sedikit di bawah tepi atas panel putih
+  // ruang untuk ilustrasi: dari bawah blok teks sampai di balik tepi atas panel putih. Ilustrasi selalu
+  // menempel ke panel (bagian bawahnya tertutup panel), berapa pun tinggi layar dan panelnya.
   const textBlock = 118;
-  const artTop = top + textBlock;
-  const artBottom = height - bottom + 26;
+  const artTop = top + textBlock + 8;
+  const artBottom = height - bottom + ART_OVERLAP;
   const artSpace = Math.max(120, artBottom - artTop);
 
   return (
