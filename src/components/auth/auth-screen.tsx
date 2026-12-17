@@ -235,15 +235,43 @@ export function AuthScreen() {
         WebBrowser.dismissBrowser().catch(() => undefined);
       }
     });
+    // Selama tab login terbuka, pantau hasilnya di server; begitu ada, tutup tab (iOS). Di Android tab ditutup
+    // pengguna dengan ✕ (Chrome tidak bisa kembali ke app lewat tautan), lalu hasil yang sudah diambil dipakai.
+    // Berhenti setelah tab tertutup atau 5 menit.
+    let watching = true;
+    let watched: GooglePoll | null = null;
+    const watch = (async () => {
+      const until = Date.now() + 5 * 60 * 1000;
+      while (watching && Date.now() < until) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        if (!watching) return;
+        try {
+          const res = await apiGet<GooglePoll>(`/auth/google/poll?session=${session}`);
+          if (res.status !== 'pending') {
+            watched = res;
+            WebBrowser.dismissBrowser().catch(() => undefined);
+            return;
+          }
+        } catch {
+          // jaringan putus sesaat: coba lagi
+        }
+      }
+    })();
     try {
       const result = await WebBrowser.openAuthSessionAsync(
         `${base}/auth/google/start?redirect=${encodeURIComponent(returnUrl)}&session=${session}`,
         returnUrl
       );
+      watching = false;
+      await watch;
       const url = result.type === 'success' ? result.url : linked;
       let token = '';
       let code = '';
-      if (url) {
+      const found = watched as GooglePoll | null;
+      if (found) {
+        token = found.access_token ?? '';
+        code = found.code ?? '';
+      } else if (url) {
         const params = Linking.parse(url).queryParams ?? {};
         token = typeof params.token === 'string' ? params.token : '';
         code = typeof params.error === 'string' ? params.error : '';
@@ -269,6 +297,7 @@ export function AuthScreen() {
       setApiToken(null);
       setError(err instanceof ApiError && err.status === 0 ? errorMessage(err) : t('Auth.googleFailed'));
     } finally {
+      watching = false;
       sub.remove();
       setGoogleLoading(false);
     }
