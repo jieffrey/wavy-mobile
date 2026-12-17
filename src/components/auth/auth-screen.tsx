@@ -1,3 +1,4 @@
+import * as Crypto from 'expo-crypto';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -71,6 +72,22 @@ interface VerifyResult {
   customer: Customer;
   needs_name: boolean;
   profile_complete: boolean;
+}
+
+type GooglePoll = { status: 'pending' | 'ok' | 'error'; access_token?: string; code?: string };
+
+/** Hasil login Google untuk id sesi ini; null bila belum ada setelah beberapa kali dicoba. */
+async function pollGoogle(session: string): Promise<GooglePoll | null> {
+  for (let i = 0; i < 4; i++) {
+    try {
+      const res = await apiGet<GooglePoll>(`/auth/google/poll?session=${session}`);
+      if (res.status !== 'pending') return res;
+    } catch {
+      // jaringan putus sesaat: coba lagi
+    }
+    await new Promise((resolve) => setTimeout(resolve, 700));
+  }
+  return null;
 }
 
 function sendError(err: unknown): string {
@@ -206,17 +223,65 @@ export function AuthScreen() {
       return;
     }
     const returnUrl = Linking.createURL('auth/google');
+    // id sesi acak: bila browser tidak bisa membuka app lagi, hasil login diambil lewat /auth/google/poll
+    const session = `${Crypto.randomUUID()}${Crypto.randomUUID()}`.replace(/-/g, '');
     setGoogleLoading(true);
+    // Android: tautan kembali kadang dibuka sistem sebagai deep link biasa, bukan diserahkan ke sesi browser.
+    // Tangkap juga lewat Linking, lalu tutup tab browser-nya.
+    let linked: string | null = null;
+    const sub = Linking.addEventListener('url', ({ url }) => {
+      if (url.startsWith(returnUrl)) {
+        linked = url;
+        WebBrowser.dismissBrowser().catch(() => undefined);
+      }
+    });
+    // Selama tab login terbuka, pantau hasilnya di server; begitu ada, tutup tab (iOS). Di Android tab ditutup
+    // pengguna dengan ✕ (Chrome tidak bisa kembali ke app lewat tautan), lalu hasil yang sudah diambil dipakai.
+    // Berhenti setelah tab tertutup atau 5 menit.
+    let watching = true;
+    let watched: GooglePoll | null = null;
+    const watch = (async () => {
+      const until = Date.now() + 5 * 60 * 1000;
+      while (watching && Date.now() < until) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        if (!watching) return;
+        try {
+          const res = await apiGet<GooglePoll>(`/auth/google/poll?session=${session}`);
+          if (res.status !== 'pending') {
+            watched = res;
+            WebBrowser.dismissBrowser().catch(() => undefined);
+            return;
+          }
+        } catch {
+          // jaringan putus sesaat: coba lagi
+        }
+      }
+    })();
     try {
       const result = await WebBrowser.openAuthSessionAsync(
-        `${base}/auth/google/start?redirect=${encodeURIComponent(returnUrl)}`,
+        `${base}/auth/google/start?redirect=${encodeURIComponent(returnUrl)}&session=${session}`,
         returnUrl
       );
-      // ditutup/dibatalkan pengguna: kembali ke layar masuk tanpa pesan
-      if (result.type !== 'success') return;
-      const params = Linking.parse(result.url).queryParams ?? {};
-      const token = typeof params.token === 'string' ? params.token : '';
-      const code = typeof params.error === 'string' ? params.error : '';
+      watching = false;
+      await watch;
+      const url = result.type === 'success' ? result.url : linked;
+      let token = '';
+      let code = '';
+      const found = watched as GooglePoll | null;
+      if (found) {
+        token = found.access_token ?? '';
+        code = found.code ?? '';
+      } else if (url) {
+        const params = Linking.parse(url).queryParams ?? {};
+        token = typeof params.token === 'string' ? params.token : '';
+        code = typeof params.error === 'string' ? params.error : '';
+      } else {
+        // tab ditutup tanpa kembali lewat tautan: ambil hasilnya dari server (beberapa kali, jeda singkat)
+        const polled = await pollGoogle(session);
+        if (!polled) return; // memang dibatalkan pengguna: kembali ke layar masuk tanpa pesan
+        token = polled.access_token ?? '';
+        code = polled.code ?? '';
+      }
       if (!token) {
         if (code === 'GOOGLE_CANCELLED') return;
         if (code === 'GOOGLE_NOT_CONFIGURED') setError(t('Auth.googleNotConfigured'));
@@ -232,6 +297,8 @@ export function AuthScreen() {
       setApiToken(null);
       setError(err instanceof ApiError && err.status === 0 ? errorMessage(err) : t('Auth.googleFailed'));
     } finally {
+      watching = false;
+      sub.remove();
       setGoogleLoading(false);
     }
   }
@@ -292,7 +359,9 @@ export function AuthScreen() {
         </Pressable>
       ) : null}
 
-      <KeyboardBackdrop />
+      {/* hanya iOS: keyboard iOS tembus pandang. Di Android hook keyboard Reanimated mematikan resize jendela
+          bawaan sehingga panel tertutup keyboard, jadi tidak dipasang. */}
+      {Platform.OS === 'ios' ? <KeyboardBackdrop /> : null}
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1 justify-end">
         <View
