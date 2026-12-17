@@ -1,3 +1,4 @@
+import * as FileSystem from 'expo-file-system/legacy';
 import type { ImagePickerAsset } from 'expo-image-picker';
 import { Platform } from 'react-native';
 
@@ -43,23 +44,49 @@ export async function uploadAvatar(asset: ImagePickerAsset, mime: string): Promi
     throw err;
   }
 
+  const fields: Record<string, string> = {
+    api_key: sig.api_key,
+    timestamp: String(sig.timestamp),
+    folder: sig.folder,
+    allowed_formats: sig.allowed_formats,
+    signature: sig.signature,
+  };
+
+  // HP: upload lewat modul native (lebih andal daripada fetch + FormData untuk file foto di iOS/Android).
+  // Gagal jaringan ditampilkan di kolom foto, bukan sebagai "server tidak terjangkau".
+  if (Platform.OS !== 'web') {
+    let result: FileSystem.FileSystemUploadResult;
+    try {
+      result = await FileSystem.uploadAsync(sig.upload_url, asset.uri, {
+        httpMethod: 'POST',
+        uploadType: FileSystem.FileSystemUploadType.MULTIPART,
+        fieldName: 'file',
+        mimeType: mime,
+        parameters: fields,
+      });
+    } catch {
+      throw new AvatarUploadError('failed');
+    }
+    let url: unknown;
+    try {
+      url = (JSON.parse(result.body) as { secure_url?: unknown }).secure_url;
+    } catch {
+      url = undefined;
+    }
+    if (result.status < 200 || result.status >= 300 || typeof url !== 'string') throw new AvatarUploadError('failed');
+    return url;
+  }
+
   const form = new FormData();
-  const ext = Object.entries(MIME_BY_EXT).find(([, m]) => m === mime)?.[0] ?? 'jpg';
-  const name = asset.fileName || `avatar.${ext}`;
-  if (Platform.OS === 'web' && asset.file) form.append('file', asset.file);
-  // React Native: { uri, name, type } dikirim sebagai file multipart
-  else form.append('file', { uri: asset.uri, name, type: mime } as unknown as Blob);
-  form.append('api_key', sig.api_key);
-  form.append('timestamp', String(sig.timestamp));
-  form.append('folder', sig.folder);
-  form.append('allowed_formats', sig.allowed_formats);
-  form.append('signature', sig.signature);
+  if (asset.file) form.append('file', asset.file);
+  else form.append('file', await (await fetch(asset.uri)).blob(), asset.fileName || 'avatar');
+  for (const [k, v] of Object.entries(fields)) form.append(k, v);
 
   let res: Response;
   try {
     res = await fetch(sig.upload_url, { method: 'POST', body: form });
   } catch {
-    throw new ApiError(0, 'Network request failed');
+    throw new AvatarUploadError('failed');
   }
   const body = (await res.json().catch(() => null)) as { secure_url?: unknown } | null;
   if (!res.ok || typeof body?.secure_url !== 'string') throw new AvatarUploadError('failed');
