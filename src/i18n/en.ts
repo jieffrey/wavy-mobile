@@ -1022,6 +1022,9 @@ export const en: Messages = {
     refunded: 'Refunded',
     cancelled: 'Cancelled',
   },
+  Privacy: {
+    toc: 'Table of Contents',
+  },
   AboutWavy: {
     title: 'About Wavy',
     intro:

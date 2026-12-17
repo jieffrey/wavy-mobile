@@ -6,7 +6,6 @@ import { Pressable, View } from 'react-native';
 import { LanguageSheet } from '@/components/profile/language-sheet';
 import { Text } from '@/components/ui/text';
 import { t } from '@/i18n';
-import { openWebPage, webPageUrl, type WebPage } from '@/lib/web-links';
 import { colors } from '@/theme/tokens';
 
 export function AccountRow({
@@ -47,12 +46,6 @@ export function AccountRow({
   );
 }
 
-/** Privasi membuka website (disembunyikan tanpa EXPO_PUBLIC_WEB_URL); Tentang Wavy & Syarat dan Ketentuan layar di app. */
-function WebRow({ page, icon, label }: { page: WebPage; icon: LucideIcon; label: string }) {
-  if (!webPageUrl(page)) return null;
-  return <AccountRow icon={icon} label={label} onPress={() => openWebPage(page)} />;
-}
-
 /** Bahasa + Pusat Bantuan (baris atas akun tamu). */
 export function AccountPreferences() {
   const [languageOpen, setLanguageOpen] = useState(false);
@@ -71,7 +64,7 @@ export function AccountInfoLinks() {
     <View>
       <AccountRow icon={Info} label={t('Account.about')} onPress={() => router.push('/about')} />
       <AccountRow icon={FileText} label={t('Account.terms')} onPress={() => router.push('/terms')} />
-      <WebRow page="/privacy" icon={ShieldCheck} label={t('Account.privacy')} />
+      <AccountRow icon={ShieldCheck} label={t('Account.privacy')} onPress={() => router.push('/privacy')} />
     </View>
   );
 }

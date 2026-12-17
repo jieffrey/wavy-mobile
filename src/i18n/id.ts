@@ -1021,6 +1021,9 @@ export const id = {
     refunded: 'Refund',
     cancelled: 'Dibatalkan',
   },
+  Privacy: {
+    toc: 'Daftar Isi',
+  },
   AboutWavy: {
     title: 'Tentang Wavy',
     intro:
