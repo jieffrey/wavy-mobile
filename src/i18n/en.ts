@@ -865,6 +865,8 @@ export const en: Messages = {
       feeQ: 'Does the ticket price include other fees?',
     },
     seatmap: {
+      brand: 'wavy',
+      foh: 'FOH',
       availableAt: 'Tickets available at',
       stage: 'STAGE',
       imageAlt: 'Seat map image {n}',

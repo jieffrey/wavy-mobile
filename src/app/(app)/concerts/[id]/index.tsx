@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, CalendarDays, ChevronRight, Clock3, ExternalLink, MapPin, Share2 } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Pressable, RefreshControl, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -95,6 +96,12 @@ export default function ConcertDetailScreen() {
   const insets = useSafeAreaInsets();
   const [pinned, setPinned] = useState(false);
   const c = concert.data;
+  const veil = useSharedValue(0.9);
+  const veilStyle = useAnimatedStyle(() => ({ opacity: veil.value }));
+  const loaded = !!c;
+  useEffect(() => {
+    if (loaded) veil.set(withTiming(0, { duration: 450, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.System }));
+  }, [loaded, veil]);
 
   if (concert.loading) {
     return (
@@ -132,12 +139,14 @@ export default function ConcertDetailScreen() {
 
       {/* poster tetap di tempat; lembar putih menutupinya saat digulir naik */}
       <View className="absolute left-0 right-0 items-center" style={{ top: top + 8 }}>
-        <EventPoster
-          src={poster}
-          title={c.title}
-          size="lg"
-          style={{ width: posterW, height: posterH, borderRadius: 14, overflow: 'hidden' }}
-        />
+        <View style={{ width: posterW, height: posterH, borderRadius: 14, overflow: 'hidden' }}>
+          <EventPoster src={poster} title={c.title} size="lg" style={{ width: posterW, height: posterH }} />
+          {/* lanjutan ketuk kartu di beranda: poster muncul dari kaca putih yang memudar (LOKET X) */}
+          <Animated.View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }, veilStyle]}
+          />
+        </View>
       </View>
 
       <ScrollView

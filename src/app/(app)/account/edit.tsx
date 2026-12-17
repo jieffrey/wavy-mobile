@@ -126,8 +126,9 @@ function EditProfileForm({ profile }: { profile: CustomerProfile }) {
     joinPhone(form.country, form.national) !== joinPhone(initial.country, initial.national);
   const valid = Object.keys(validate(form)).length === 0;
 
-  // keluar dengan perubahan yang belum disimpan (X, tombol back, gesture): konfirmasi dulu
-  const { sheet: exitSheet, allowLeave } = useExitConfirmation(dirty && !saving);
+  // keluar dari halaman ubah akun (X, tombol back, gesture) selalu dikonfirmasi dulu, seperti halaman Hapus Akun
+  // LOKET X; setelah berhasil menyimpan, allowLeave() melepas tahanan
+  const { sheet: exitSheet, allowLeave } = useExitConfirmation(!saving);
 
   function change<K extends keyof Form>(key: K, value: Form[K], field?: FieldKey) {
     setForm((prev) => ({ ...prev, [key]: value }));

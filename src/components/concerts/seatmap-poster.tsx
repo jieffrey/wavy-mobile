@@ -21,9 +21,12 @@ const soldOutOf = (c: TicketCategory) =>
   c.sales_status === 'sold_out' || (c.remaining ?? Math.max(0, c.quota - c.sold)) <= 0;
 const digits = (v: string | number) => Math.round(Number(v) || 0).toLocaleString('id-ID');
 
-/** "3.4.27" seperti tanggal di poster promotor. */
+/** "6.4.27" (hari.bulan.tahun) seperti tanggal di poster promotor; urutan sama di kedua bahasa. */
 function posterDate(iso: string) {
-  return formatDate(iso, { day: 'numeric', month: 'numeric', year: '2-digit' }).replace(/\//g, '.');
+  const day = formatDate(iso, { day: 'numeric', month: undefined, year: undefined });
+  const month = formatDate(iso, { month: 'numeric', day: undefined, year: undefined });
+  const year = formatDate(iso, { year: '2-digit', day: undefined, month: undefined });
+  return [day, month, year].join('.');
 }
 
 /** Titik warna zona: primary dengan kekuatan sesuai zona di atas dasar putih (sama dengan warna di denah). */
@@ -52,7 +55,7 @@ function PosterHeader({ concert }: { concert: ConcertDetail }) {
 function PosterFooter() {
   return (
     <Text className="text-center text-[10px] text-background/50">
-      {t('EventInfo.seatmap.availableAt')} <Text className="font-display text-[11px] text-background/80">wavy</Text>
+      {t('EventInfo.seatmap.availableAt')} <Text className="font-display text-[11px] text-background/80">{t('EventInfo.seatmap.brand')}</Text>
     </Text>
   );
 }
@@ -147,7 +150,7 @@ function TieredMap({ categories }: { categories: TicketCategory[] }) {
             fontWeight="bold"
             textAnchor="middle"
             alignmentBaseline="middle">
-            FOH
+            {t('EventInfo.seatmap.foh')}
           </SvgText>
         </G>
       ) : null}

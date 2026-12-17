@@ -2,13 +2,19 @@ import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
+  Easing,
   Extrapolation,
+  ReduceMotion,
   interpolate,
   scrollTo,
   useAnimatedReaction,
   useAnimatedRef,
   useAnimatedScrollHandler,
   useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSequence,
+  withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
 import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -127,6 +133,8 @@ export function useCarouselReady(data: Concert[]): boolean {
   return !key || readyKey === key;
 }
 
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
 function PosterCard({
   concert,
   index,
@@ -155,6 +163,23 @@ function PosterCard({
       ],
     };
   });
+  // Ketuk kartu ala LOKET X: kartu sedikit mengecil saat ditekan, poster memudar jadi kaca putih, lalu detail
+  // event dibuka (poster di detail muncul dari putih yang memudar). Kartu kembali normal setelah layar tertutup.
+  const press = useSharedValue(0);
+  const veil = useSharedValue(0);
+  const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: 1 - press.value * 0.04 }] }));
+  const veilStyle = useAnimatedStyle(() => ({ opacity: veil.value }));
+  const open = () => {
+    veil.set(
+      withSequence(
+        withTiming(0.92, { duration: 170, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.System }, (done) => {
+          if (done) scheduleOnRN(onPress);
+        }),
+        // kembali normal diam-diam setelah detail menutupi beranda
+        withDelay(900, withTiming(0, { duration: 1 }))
+      )
+    );
+  };
   const uri = posterOf(concert);
   // Frame seperti video referensi (diukur di frame 384 px): pita putih tembus pandang ±6, garis putih tipis
   // di tepi luar, sudut luar ±16 dan sudut gambar ±11. Gambar memenuhi kotak (cover).
@@ -179,26 +204,32 @@ function PosterCard({
           },
           style,
         ]}>
-        <Pressable
-          onPress={onPress}
+        <AnimatedPressable
+          onPress={open}
+          onPressIn={() => press.set(withTiming(1, { duration: 110, reduceMotion: ReduceMotion.System }))}
+          onPressOut={() => press.set(withTiming(0, { duration: 180, reduceMotion: ReduceMotion.System }))}
           accessibilityRole="button"
           accessibilityLabel={concert.title}
-          className="flex-1 active:opacity-90"
-          style={{
-            borderRadius: outerRadius,
-            padding: frame - 1,
-            borderWidth: 1,
-            borderColor: colors.background,
-            backgroundColor: `${colors.background}B3`,
-          }}>
+          className="flex-1"
+          style={[
+            pressStyle,
+            {
+              borderRadius: outerRadius,
+              padding: frame - 1,
+              borderWidth: 1,
+              borderColor: colors.background,
+              backgroundColor: `${colors.background}B3`,
+            },
+          ]}>
           <View className="flex-1 overflow-hidden bg-muted" style={{ borderRadius: innerRadius }}>
             {uri ? (
               <Image source={{ uri }} contentFit="cover" transition={150} style={{ flex: 1 }} accessible={false} />
             ) : (
               <PosterFallback title={concert.title} size="lg" />
             )}
+            <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }, veilStyle]} />
           </View>
-        </Pressable>
+        </AnimatedPressable>
       </Animated.View>
     </View>
   );

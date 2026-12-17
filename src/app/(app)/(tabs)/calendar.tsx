@@ -218,12 +218,12 @@ function MonthView({ events }: { events: ReturnType<typeof useEvents> }) {
                     setSelected(key);
                     if (!cell.inMonth) setCursor({ year: cell.year, month: cell.month });
                   }}
-                  className={cn('h-11 w-10 items-center justify-center gap-1 rounded-lg', isSelected ? 'bg-foreground' : 'active:bg-muted')}>
+                  className={cn('h-11 w-10 items-center justify-center gap-1 rounded-lg', isSelected ? 'bg-primary' : 'active:bg-muted')}>
                   <Text
                     className={cn(
                       'text-sm',
                       isSelected
-                        ? 'font-sans-semibold text-background'
+                        ? 'font-sans-semibold text-primary-foreground'
                         : cell.inMonth
                           ? 'font-sans-medium text-foreground'
                           : 'text-muted-foreground/60'
@@ -233,7 +233,7 @@ function MonthView({ events }: { events: ReturnType<typeof useEvents> }) {
                   <View
                     className={cn(
                       'h-1 w-3 rounded-full',
-                      count > 0 ? (isSelected ? 'bg-primary-bright' : 'bg-primary') : isToday ? 'bg-info' : 'bg-transparent'
+                      count > 0 ? (isSelected ? 'bg-primary-foreground' : 'bg-primary') : isToday ? 'bg-info' : 'bg-transparent'
                     )}
                   />
                 </Pressable>
