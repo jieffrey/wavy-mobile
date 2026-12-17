@@ -24,8 +24,18 @@ export const id = {
     },
   },
   Auth: {
-    headline: 'Pertunjukan berikutnya dimulai di sini',
-    headlineDescription: 'Masuk untuk mencari tiket dan menikmati momen live bersama Wavy.',
+    brand: 'Wavy',
+    slides: {
+      account: { title: 'Satu akun untuk semua', sub: 'Akses semua fitur Wavy cukup dengan satu akun' },
+      experience: { title: 'Pengalaman konser terbaikmu', sub: 'Dapatkan tiket, kelola dengan mudah, dan transfer ke siapa saja, di mana saja' },
+      skip: { title: 'Tanpa antre, tanpa ribet', sub: 'Pilih konser, kursi, dan tiketmu dalam hitungan detik, semua dalam satu aplikasi' },
+    },
+    leave: {
+      title: 'Ayo Selesaikan!',
+      body: 'Tinggal satu langkah lagi. Selesaikan sekarang supaya kamu bisa langsung menikmati semuanya!',
+      continue: 'Selesaikan',
+      leave: 'Tetap Keluar',
+    },
     emailAddress: 'Alamat email',
     continueWithEmail: 'Lanjut dengan Email',
     orContinueWith: 'atau lanjut dengan',

@@ -27,8 +27,18 @@ export const en: Messages = {
     },
   },
   Auth: {
-    headline: 'Your next show starts here',
-    headlineDescription: 'Sign in to find tickets and enjoy live moments with Wavy.',
+    brand: 'Wavy',
+    slides: {
+      account: { title: 'One account for all', sub: 'Access the whole Wavy experience with a single account' },
+      experience: { title: 'Your ultimate concert experience', sub: 'Grab your tickets, manage them easily, and transfer to anyone, anywhere' },
+      skip: { title: 'Skip the lines, skip the hassle', sub: 'Pick your concert, seat, and tickets in seconds, all in one app' },
+    },
+    leave: {
+      title: "Let's Finish It!",
+      body: "You're just one step away. Let's finish this up so you can dive right in!",
+      continue: 'Finish Up',
+      leave: 'Leave Anyway',
+    },
     emailAddress: 'Email address',
     continueWithEmail: 'Continue with Email',
     orContinueWith: 'or continue with',
