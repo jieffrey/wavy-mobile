@@ -148,13 +148,11 @@ function SignedInAccount() {
 
         <View className="h-2 bg-muted" />
 
-        {webPageUrl('/about') ? (
-          <AccountRow
-            iconNode={<WavyLogo size={24} color={colors.info} />}
-            label={t('Account.about')}
-            onPress={() => openWebPage('/about')}
-          />
-        ) : null}
+        <AccountRow
+          iconNode={<WavyLogo size={24} color={colors.info} />}
+          label={t('Account.about')}
+          onPress={() => router.push('/about')}
+        />
         <AccountRow icon={FileText} label={t('Account.terms')} onPress={() => router.push('/terms')} />
         {webPageUrl('/privacy') ? (
           <AccountRow icon={ShieldUser} label={t('Account.privacy')} onPress={() => openWebPage('/privacy')} />

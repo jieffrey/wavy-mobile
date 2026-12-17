@@ -513,7 +513,7 @@ export const id = {
     promo: 'Temukan penawaran terbaik & pengalaman seru tanpa batas',
     loginCta: 'Masuk atau Daftar',
     help: 'Pusat Bantuan',
-    about: 'Tentang WAVY',
+    about: 'Tentang Wavy',
     terms: 'Syarat dan Ketentuan',
     privacy: 'Kebijakan Privasi',
     followUs: 'Ikuti kami di:',
@@ -1020,6 +1020,22 @@ export const id = {
     rejected: 'Ditolak',
     refunded: 'Refund',
     cancelled: 'Dibatalkan',
+  },
+  AboutWavy: {
+    title: 'Tentang Wavy',
+    intro:
+      'Wavy, platform pemesanan tiket konser yang lahir dari sebuah project pendidikan dengan tujuan menghadirkan pengalaman pemesanan tiket yang mudah, praktis, dan menyenangkan.',
+    startedLabel: 'Mulai dikembangkan',
+    startedValue: '19 Desember 2026',
+    originLabel: 'Berawal dari',
+    originValue: 'Uji Level Kelas XII, SMK Taruna Bhakti Depok',
+    p1: 'Wavy mulai dikembangkan pada 19 Desember 2026, berawal dari kegiatan Uji Level Kelas XII Semester 5 di SMK Taruna Bhakti Depok. Dalam kegiatan tersebut, siswa mendapat tugas untuk membuat sebuah aplikasi pemesanan tiket konser sebagai bentuk penerapan ilmu dan keterampilan yang telah dipelajari selama menempuh pendidikan.',
+    p2: 'Dari tugas itulah lahir ide untuk membangun Wavy. Bukan sekadar aplikasi untuk memenuhi penilaian, Wavy dikembangkan menjadi platform ticketing dengan identitas dan konsep brand sendiri, yang dirancang untuk mempermudah proses pencarian event, pemesanan tiket, hingga pengelolaan event bagi penyelenggara.',
+    p3: 'Wavy dikembangkan dengan tujuan menghadirkan pengalaman pemesanan tiket konser yang lebih praktis dan terorganisir. Tidak hanya berfokus pada pembeli tiket, Wavy juga dirancang untuk membantu event creator mempublikasikan dan mengelola event mereka melalui satu platform.',
+    p4: 'Lebih dari sekadar project aplikasi, Wavy menjadi bentuk penerapan kreativitas, inovasi, dan kemampuan teknologi yang diperoleh selama proses pembelajaran. Dengan memadukan desain antarmuka yang menarik dan fitur ticketing yang terintegrasi, Wavy berupaya menghadirkan pengalaman event yang lebih mudah dan berkesan.',
+    closingLead: 'Berawal dari sebuah tugas,',
+    closing:
+      'Wavy menjadi langkah kecil untuk menghadirkan pengalaman baru dalam dunia ticketing. Karena setiap konser memiliki cerita, dan setiap cerita layak dimulai dengan pengalaman yang menyenangkan.',
   },
 };
 
