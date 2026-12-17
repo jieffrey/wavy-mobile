@@ -223,9 +223,9 @@ export function AuthScreen() {
         WebBrowser.dismissBrowser().catch(() => undefined);
       }
     });
-    // Selama tab login terbuka, pantau hasilnya di server; begitu ada, tutup tab (iOS). Di Android tab ditutup
-    // pengguna dengan ✕ (Chrome tidak bisa kembali ke app lewat tautan), lalu hasil yang sudah diambil dipakai.
-    // Berhenti setelah tab tertutup atau 5 menit.
+    // Server mengembalikan ke app sendiri (iOS: redirect ke skema app, Android: intent://). Sebagai cadangan,
+    // selama tab login terbuka hasilnya juga dipantau di server; begitu ada, tab ditutup (iOS). Berhenti setelah
+    // tab tertutup atau 5 menit.
     let watching = true;
     let watched: GooglePoll | null = null;
     const watch = (async () => {
@@ -259,12 +259,13 @@ export function AuthScreen() {
       if (found) {
         token = found.access_token ?? '';
         code = found.code ?? '';
-      } else if (url) {
+      } else if (url && /[?&](token|error)=/.test(url)) {
         const params = Linking.parse(url).queryParams ?? {};
         token = typeof params.token === 'string' ? params.token : '';
         code = typeof params.error === 'string' ? params.error : '';
       } else {
-        // tab ditutup tanpa kembali lewat tautan: ambil hasilnya dari server (beberapa kali, jeda singkat)
+        // tab ditutup tanpa hasil di tautan (✕, atau tombol Kembali ke Wavy di halaman cadangan Android):
+        // ambil hasilnya dari server (beberapa kali, jeda singkat)
         const polled = await pollGoogle(session);
         if (!polled) return; // memang dibatalkan pengguna: kembali ke layar masuk tanpa pesan
         token = polled.access_token ?? '';
