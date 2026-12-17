@@ -514,7 +514,7 @@ export const en: Messages = {
     promo: 'Find the best offers & unlimited exciting experiences',
     loginCta: 'Log In or Sign Up',
     help: 'Help Center',
-    about: 'About WAVY',
+    about: 'About Wavy',
     terms: 'Terms and Conditions',
     privacy: 'Privacy Policy',
     followUs: 'Follow us on:',
@@ -1021,5 +1021,21 @@ export const en: Messages = {
     rejected: 'Rejected',
     refunded: 'Refunded',
     cancelled: 'Cancelled',
+  },
+  AboutWavy: {
+    title: 'About Wavy',
+    intro:
+      'Wavy is a concert ticketing platform born from an education project, built to make booking tickets easy, practical, and enjoyable.',
+    startedLabel: 'Development started',
+    startedValue: 'December 19, 2026',
+    originLabel: 'Where it began',
+    originValue: 'Grade XII Level Exam, SMK Taruna Bhakti Depok',
+    p1: 'Wavy began development on December 19, 2026, starting from the Grade XII Semester 5 Level Exam at SMK Taruna Bhakti Depok. As part of the exam, students were tasked with building a concert ticket booking app to put into practice the knowledge and skills they had gained throughout their studies.',
+    p2: 'That assignment sparked the idea for Wavy. Rather than an app built only to be graded, Wavy grew into a ticketing platform with its own identity and brand concept, designed to make it easier to discover events, book tickets, and help organizers manage their events.',
+    p3: 'Wavy was built to make booking concert tickets more practical and organized. Beyond focusing on ticket buyers, Wavy is also designed to help event creators publish and manage their events on a single platform.',
+    p4: 'More than just an app project, Wavy is an expression of the creativity, innovation, and technical skills gained along the way. By combining an engaging interface with integrated ticketing features, Wavy aims to make every event experience easier and more memorable.',
+    closingLead: 'It started as an assignment.',
+    closing:
+      'Now Wavy is a small step toward a new kind of ticketing experience. Because every concert has a story, and every story deserves to begin with a great experience.',
   },
 };

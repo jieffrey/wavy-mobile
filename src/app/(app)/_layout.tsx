@@ -15,6 +15,7 @@ export default function AppLayout() {
       <Stack.Screen name="help/index" />
       <Stack.Screen name="help/[id]" />
       <Stack.Screen name="terms" />
+      <Stack.Screen name="about" />
       {/* hasil Hapus Akun: dibuka tepat sebelum sesi dihapus, jadi tidak dijaga login */}
       <Stack.Screen name="account/deactivated" options={{ gestureEnabled: false }} />
       <Stack.Protected guard={signedIn} redirectTo="/login">

@@ -47,7 +47,7 @@ export function AccountRow({
   );
 }
 
-/** Tentang & Privasi membuka website (disembunyikan tanpa EXPO_PUBLIC_WEB_URL); Syarat dan Ketentuan layar di app. */
+/** Privasi membuka website (disembunyikan tanpa EXPO_PUBLIC_WEB_URL); Tentang Wavy & Syarat dan Ketentuan layar di app. */
 function WebRow({ page, icon, label }: { page: WebPage; icon: LucideIcon; label: string }) {
   if (!webPageUrl(page)) return null;
   return <AccountRow icon={icon} label={label} onPress={() => openWebPage(page)} />;
@@ -69,7 +69,7 @@ export function AccountPreferences() {
 export function AccountInfoLinks() {
   return (
     <View>
-      <WebRow page="/about" icon={Info} label={t('Account.about')} />
+      <AccountRow icon={Info} label={t('Account.about')} onPress={() => router.push('/about')} />
       <AccountRow icon={FileText} label={t('Account.terms')} onPress={() => router.push('/terms')} />
       <WebRow page="/privacy" icon={ShieldCheck} label={t('Account.privacy')} />
     </View>
