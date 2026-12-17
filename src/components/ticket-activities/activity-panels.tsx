@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactElement } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ActivityEmptyState } from '@/components/ticket-activities/activity-empty-state';
+import { ACTIVITY_ART, ActivityEmptyState } from '@/components/ticket-activities/activity-empty-state';
 import { ActivityRow, RefundRow } from '@/components/ticket-activities/activity-rows';
 import {
   TransferControls,
@@ -39,7 +39,7 @@ function ListOrEmpty<T>({
   items: T[];
   keyOf: (item: T) => string;
   render: (item: T) => ReactElement;
-  empty: { title: string; description: string };
+  empty: { title: string; description: string; illustration?: number };
 }) {
   const insets = useSafeAreaInsets();
   if (resource.loading) return <LoadingState />;
@@ -51,7 +51,7 @@ function ListOrEmpty<T>({
       renderItem={({ item }) => render(item)}
       contentContainerClassName="gap-3 px-4 pt-4 grow"
       contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-      ListEmptyComponent={<ActivityEmptyState title={empty.title} description={empty.description} />}
+      ListEmptyComponent={<ActivityEmptyState title={empty.title} description={empty.description} illustration={empty.illustration} />}
       refreshControl={
         <RefreshControl
           refreshing={resource.refreshing}
@@ -75,6 +75,7 @@ export function PurchasesPanel({ activities }: { activities: Resource<TicketActi
       empty={{
         title: t('TicketActivities.purchasesEmptyTitle'),
         description: t('TicketActivities.purchasesEmptyBody'),
+        illustration: ACTIVITY_ART.purchases,
       }}
     />
   );
@@ -112,6 +113,7 @@ export function TransfersPanel({ activities }: { activities: Resource<TicketActi
         empty={{
           title: t('TicketActivities.transfersEmptyTitle'),
           description: t('TicketActivities.transfersEmptyBody'),
+          illustration: ACTIVITY_ART.transfers,
         }}
       />
       <TransferFilterSheet
@@ -133,6 +135,7 @@ export function ReservationsPanel() {
     <ActivityEmptyState
       title={t('TicketActivities.refundsEmptyTitle')}
       description={t('TicketActivities.refundsEmptyBody')}
+      illustration={ACTIVITY_ART.reservationsRefunds}
     />
   );
 }
@@ -151,7 +154,11 @@ export function RefundsPanel({ orders }: { orders: Resource<Order[]> }) {
       items={items}
       keyOf={(r) => String(r.id)}
       render={(r) => <RefundRow refund={r} />}
-      empty={{ title: t('TicketActivities.refundsEmptyTitle'), description: t('TicketActivities.refundsEmptyBody') }}
+      empty={{
+        title: t('TicketActivities.refundsEmptyTitle'),
+        description: t('TicketActivities.refundsEmptyBody'),
+        illustration: ACTIVITY_ART.reservationsRefunds,
+      }}
     />
   );
 }

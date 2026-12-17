@@ -1,11 +1,21 @@
 import { Image, type ImageSource } from 'expo-image';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
 
-// Ukuran area ilustrasi maskot empty state (sama di semua tab Aktivitas Tiket).
+// Ukuran area ilustrasi maskot empty state (sama di semua tab Aktivitas Tiket). Gambar tampil utuh (contain) di
+// dalam area ini, jadi judul selalu di posisi yang sama walau rasio tiap gambar berbeda.
 export const ILLUSTRATION_W = 180;
 export const ILLUSTRATION_H = 150;
+const ART_MAX_W = 300;
+const ART_H = 200;
+
+/** Ilustrasi maskot tiap tab (assets/images/account, tepi transparan sudah dipotong). */
+export const ACTIVITY_ART = {
+  purchases: require('../../../assets/images/account/ticket-activities-purchases.png') as number,
+  transfers: require('../../../assets/images/account/ticket-activities-transfer.png') as number,
+  reservationsRefunds: require('../../../assets/images/account/ticket-activities-reservation-refunds.png') as number,
+};
 
 /**
  * Empty state Aktivitas Tiket: ilustrasi, judul tebal hitam, deskripsi abu; dipusatkan di ruang yang tersedia.
@@ -20,13 +30,15 @@ export function ActivityEmptyState({
   description: string;
   illustration?: ImageSource | number;
 }) {
+  const { width: screen } = useWindowDimensions();
+  const artW = Math.min(ART_MAX_W, screen - 64);
   return (
     <View className="flex-1 items-center justify-center px-8 py-10">
       {illustration ? (
         <Image
           source={illustration}
           contentFit="contain"
-          style={{ width: ILLUSTRATION_W, height: ILLUSTRATION_H }}
+          style={{ width: artW, height: ART_H }}
           accessible={false}
         />
       ) : (
