@@ -91,8 +91,7 @@ export default function StaffLoginScreen() {
             label={t('Staff.login.password')}
             value={password}
             onChangeText={setPassword}
-            secureTextEntry
-            autoCapitalize="none"
+            password
             textContentType="password"
             returnKeyType="go"
             onSubmitEditing={submit}

@@ -13,7 +13,8 @@ const SOURCES: Record<Kind, number> = {
 let players: Partial<Record<Kind, AudioPlayer>> = {};
 let ready = false;
 
-async function prepare() {
+/** Siapkan pemutar suara lebih awal (saat layar scan dibuka) supaya scan pertama langsung berbunyi. */
+export async function prepareFeedback() {
   if (ready) return;
   ready = true;
   try {
@@ -38,7 +39,7 @@ export async function scanFeedback(kind: Kind) {
         : Haptics.NotificationFeedbackType.Error;
   Haptics.notificationAsync(haptic).catch(() => {});
   try {
-    await prepare();
+    await prepareFeedback();
     const p = players[kind];
     if (!p) return;
     await p.seekTo(0);
