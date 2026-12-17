@@ -1,4 +1,6 @@
+import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { StatusBar } from 'expo-status-bar';
 import { X } from 'lucide-react-native';
 import { Image } from 'expo-image';
@@ -18,10 +20,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BlueButton,
   EmailField,
+  GoogleButton,
   LegalNote,
   OrDivider,
-  SocialButtons,
-  type SocialProvider,
 } from '@/components/auth/login-parts';
 import { SecureAccessScreen } from '@/components/auth/secure-access';
 import { Button } from '@/components/ui/button';
@@ -29,7 +30,7 @@ import { KeyboardBackdrop } from '@/components/ui/keyboard-backdrop';
 import { InlineError } from '@/components/ui/states';
 import { Text } from '@/components/ui/text';
 import { t } from '@/i18n';
-import { apiGet, apiPost, ApiError, setApiToken } from '@/lib/api';
+import { apiBase, apiGet, apiPost, ApiError, setApiToken } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { errorMessage } from '@/lib/error-message';
 import { loginSchema, otpSchema, validateForm, type FieldErrors } from '@/lib/validation';
@@ -87,6 +88,7 @@ export function AuthScreen() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [resendIn, setResendIn] = useState(0);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const codeInput = useRef<ComponentRef<typeof TextInput>>(null);
   const { width, height: screenH } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -193,10 +195,45 @@ export function AuthScreen() {
     }
   }
 
-  // Google & Apple belum tersambung ke backend: tombol tampil sesuai desain, tapi tidak berpura-pura login.
-  function handleSocial(provider: SocialProvider) {
+  // Masuk dengan Google: halaman pilih akun Google dibuka di browser dalam app (lewat backend, jadi jalan juga
+  // di Expo Go), lalu kembali ke app membawa token -> alur sama dengan OTP (akses aman / Lengkapi Profil).
+  async function handleGoogle() {
     setNotice('');
-    setError(t('Auth.socialUnavailable', { provider: t(provider === 'google' ? 'Auth.google' : 'Auth.apple') }));
+    setError('');
+    const base = apiBase();
+    if (!base) {
+      setError(errorMessage(new ApiError(0, 'EXPO_PUBLIC_API_URL is not set', 'MISSING_API_URL')));
+      return;
+    }
+    const returnUrl = Linking.createURL('auth/google');
+    setGoogleLoading(true);
+    try {
+      const result = await WebBrowser.openAuthSessionAsync(
+        `${base}/auth/google/start?redirect=${encodeURIComponent(returnUrl)}`,
+        returnUrl
+      );
+      // ditutup/dibatalkan pengguna: kembali ke layar masuk tanpa pesan
+      if (result.type !== 'success') return;
+      const params = Linking.parse(result.url).queryParams ?? {};
+      const token = typeof params.token === 'string' ? params.token : '';
+      const code = typeof params.error === 'string' ? params.error : '';
+      if (!token) {
+        if (code === 'GOOGLE_CANCELLED') return;
+        if (code === 'GOOGLE_NOT_CONFIGURED') setError(t('Auth.googleNotConfigured'));
+        else if (code === 'ACCOUNT_DEACTIVATED') setError(errorMessage(new ApiError(403, code, code)));
+        else setError(t('Auth.googleFailed'));
+        return;
+      }
+      // data akun dari GET /me memakai token baru; profile_complete dari server menentukan Lengkapi Profil
+      setApiToken(token);
+      const profile = await apiGet<CustomerProfile>('/me');
+      await finishLogin(token, customerOf(profile));
+    } catch (err) {
+      setApiToken(null);
+      setError(err instanceof ApiError && err.status === 0 ? errorMessage(err) : t('Auth.googleFailed'));
+    } finally {
+      setGoogleLoading(false);
+    }
   }
 
   function onCodeChange(text: string) {
@@ -304,7 +341,7 @@ export function AuthScreen() {
                   <View className="pt-1">
                     <OrDivider />
                   </View>
-                  <SocialButtons onPress={handleSocial} disabled={loading} />
+                  <GoogleButton onPress={handleGoogle} disabled={loading} loading={googleLoading} />
                   <View className="pt-2">
                     <LegalNote />
                   </View>

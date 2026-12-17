@@ -131,6 +131,8 @@ function RootNavigator() {
         <Stack.Protected guard={staffSignedIn} redirectTo="/staff-login">
           <Stack.Screen name="staff" />
         </Stack.Protected>
+        {/* tujuan kembali login Google (lihat components/auth/auth-screen) */}
+        <Stack.Screen name="auth/google" options={{ animation: 'none' }} />
         {/* terbuka juga saat sesi staff aktif: login ulang ketika token kedaluwarsa */}
         <Stack.Screen name="staff-login" options={{ presentation: staffSignedIn ? 'modal' : 'card' }} />
       </Stack>
