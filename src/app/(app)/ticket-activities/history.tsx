@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { FlatList, Pressable, RefreshControl, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ACTIVITY_ART } from '@/components/ticket-activities/activity-empty-state';
 import { ActivityRow } from '@/components/ticket-activities/activity-rows';
 import { IllustrationSlot } from '@/components/ticket-activities/illustration-slot';
 import { ErrorState, LoadingState } from '@/components/ui/states';
@@ -14,8 +15,8 @@ import { apiGet } from '@/lib/api';
 import { colors } from '@/theme/tokens';
 import type { TicketActivity } from '@/types/api';
 
-// Ilustrasi maskot empty state Riwayat Transfer: belum tersedia. Isi dengan require('...png') saat asetnya ada.
-const EMPTY_ART = null;
+// Ilustrasi maskot empty state Riwayat Transfer (sama dengan tab Transfer di Aktivitas Tiket)
+const EMPTY_ART = ACTIVITY_ART.transfers;
 // area ilustrasi 390 x 230 pada layar selebar 390
 const ART_RATIO = 230 / 390;
 // latar abu sangat muda sesuai referensi
@@ -55,7 +56,7 @@ function HistoryHeader() {
   );
 }
 
-/** Empty state: area ilustrasi (aset menyusul), judul tebal, deskripsi abu; langsung di atas latar abu. */
+/** Empty state: ilustrasi maskot, judul tebal, deskripsi abu; langsung di atas latar abu. */
 function HistoryEmpty() {
   const { width } = useWindowDimensions();
   const artWidth = Math.min(width - 32, 480);
