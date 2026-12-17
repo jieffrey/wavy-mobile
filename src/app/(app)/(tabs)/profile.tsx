@@ -1,7 +1,5 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import * as StoreReview from 'expo-store-review';
-import * as Linking from 'expo-linking';
 import {
   ChevronRight,
   FileText,
@@ -9,10 +7,10 @@ import {
   LogOut,
   MessageCircleQuestion,
   ShieldUser,
-  Star,
+  Smartphone,
 } from 'lucide-react-native';
 import { useRef, useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { AccountBanner, ProfileAvatar } from '@/components/account/account-parts';
 import { WavyLogo } from '@/components/brand/wavy-logo';
@@ -87,28 +85,10 @@ export default function ProfileScreen() {
   return signedIn ? <SignedInAccount /> : <GuestAccount />;
 }
 
-/** Beri Rating: dialog ulasan bawaan toko aplikasi; tanpa toko (mis. build development) = halaman toko / info. */
-async function giveRating() {
-  try {
-    if (await StoreReview.isAvailableAsync()) {
-      await StoreReview.requestReview();
-      return;
-    }
-    const url = StoreReview.storeUrl();
-    if (url) {
-      await Linking.openURL(url);
-      return;
-    }
-  } catch {
-    // jatuh ke info di bawah
-  }
-  Alert.alert(t('AccountPage.ratingSoonTitle'), t('AccountPage.ratingSoonBody'), [{ text: t('AccountPage.ratingOk') }]);
-}
-
 /**
  * Akun (sudah login): judul, banner karakter Wavy, kartu profil (foto, nama lengkap, "Lihat Profil") yang membuka
  * Detail Akun, lalu menu Bahasa & Pusat Bantuan, pemisah abu muda, Tentang WAVY, Syarat dan Ketentuan,
- * Kebijakan Privasi, dan Beri Rating (dengan versi app). Data profil dari GET /me (store profil bersama).
+ * Kebijakan Privasi, dan Versi Aplikasi. Data profil dari GET /me (store profil bersama).
  */
 function SignedInAccount() {
   const { customer, signOut } = useSession();
@@ -179,13 +159,21 @@ function SignedInAccount() {
         {webPageUrl('/privacy') ? (
           <AccountRow icon={ShieldUser} label={t('Account.privacy')} onPress={() => openWebPage('/privacy')} />
         ) : null}
-        <AccountRow
-          icon={Star}
-          label={t('AccountPage.rating')}
-          detail={APP_VERSION ? `v${APP_VERSION}` : undefined}
-          onPress={giveRating}
-          divider={false}
-        />
+        {/* versi app (info saja, tidak bisa diketuk): nomor versi di pil biru muda */}
+        <View
+          accessible
+          accessibilityLabel={`${t('AccountPage.version')} ${APP_VERSION}`}
+          className="h-16 flex-row items-center gap-4 px-4">
+          <Smartphone color={colors.info} size={24} strokeWidth={1.7} />
+          <Text className="flex-1 font-sans-medium text-[15px] leading-5 text-foreground" numberOfLines={1}>
+            {t('AccountPage.version')}
+          </Text>
+          {APP_VERSION ? (
+            <View className="rounded-full bg-info-subtle px-3 py-1">
+              <Text className="font-sans-semibold text-xs text-info">v{APP_VERSION}</Text>
+            </View>
+          ) : null}
+        </View>
 
         <View className="h-2 bg-muted" />
 
