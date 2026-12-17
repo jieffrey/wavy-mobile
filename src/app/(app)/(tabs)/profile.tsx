@@ -23,7 +23,6 @@ import { ExitConfirmationSheet } from '@/components/ui/exit-confirmation-sheet';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { t } from '@/i18n';
-import { openWebPage, webPageUrl } from '@/lib/web-links';
 import { clearProfile, useProfile } from '@/store/profile';
 import { useSession } from '@/store/session';
 import { colors } from '@/theme/tokens';
@@ -154,9 +153,7 @@ function SignedInAccount() {
           onPress={() => router.push('/about')}
         />
         <AccountRow icon={FileText} label={t('Account.terms')} onPress={() => router.push('/terms')} />
-        {webPageUrl('/privacy') ? (
-          <AccountRow icon={ShieldUser} label={t('Account.privacy')} onPress={() => openWebPage('/privacy')} />
-        ) : null}
+        <AccountRow icon={ShieldUser} label={t('Account.privacy')} onPress={() => router.push('/privacy')} />
         {/* versi app (info saja, tidak bisa diketuk): nomor versi di pil biru muda */}
         <View
           accessible
