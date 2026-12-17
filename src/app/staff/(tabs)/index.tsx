@@ -15,6 +15,9 @@ import { staffGet, type StaffEvent } from '@/lib/staff/api';
 import { useStaffSession } from '@/store/staff-session';
 import { colors } from '@/theme/tokens';
 
+// ilustrasi empty state (sama dengan tab Pembelian di Aktivitas Tiket)
+const NO_EVENTS_ART = require('../../../../assets/images/account/ticket-activities-purchases.png') as number;
+
 const CACHE_KEY = 'wavy.staff.events';
 type Cached = { at: number; events: StaffEvent[] };
 type Loaded = { data: Cached | null; offline: boolean; error: unknown };
@@ -80,7 +83,11 @@ export default function StaffEventsScreen() {
             </View>
           ) : null}
           {!data || data.events.length === 0 ? (
-            <EmptyState title={t('Staff.events.empty')} description={t('Staff.events.emptyText')} />
+            <EmptyState
+              title={t('Staff.events.empty')}
+              description={t('Staff.events.emptyText')}
+              illustration={{ source: NO_EVENTS_ART, ratio: 1404 / 684 }}
+            />
           ) : (
             data.events.map((ev) => (
               <Pressable
