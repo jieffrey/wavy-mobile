@@ -37,6 +37,12 @@ export default function StaffLayout() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="events/[id]/index" />
         <Stack.Screen name="events/[id]/scan" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
+        {/* Akun petugas: Ubah Profil, Ubah Kata Sandi, halaman info (sama dengan pelanggan) */}
+        <Stack.Screen name="profile" />
+        <Stack.Screen name="password" />
+        <Stack.Screen name="about" />
+        <Stack.Screen name="terms" />
+        <Stack.Screen name="privacy" />
       </Stack>
     </StaffSyncProvider>
   );

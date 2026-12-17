@@ -15,7 +15,7 @@ import { cn } from '@/lib/cn';
 import { formatTime } from '@/lib/format';
 import { findTicket, getManifest, recordScan, type ManifestMeta } from '@/lib/staff/db';
 import { decideScan, type ScanDecision } from '@/lib/staff/decide';
-import { scanFeedback } from '@/lib/staff/feedback';
+import { prepareFeedback, scanFeedback } from '@/lib/staff/feedback';
 import { colors } from '@/theme/tokens';
 
 const RESULT_MS = 2600;
@@ -40,6 +40,7 @@ export default function StaffScanScreen() {
 
   useEffect(() => {
     getManifest(eventId).then(setManifest, () => setManifest(null));
+    prepareFeedback().catch(() => {});
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
