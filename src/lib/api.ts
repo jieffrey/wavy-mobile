@@ -15,6 +15,8 @@ export function resolveApiBase(extra: unknown = Constants.expoConfig?.extra): st
 }
 
 const API_BASE = resolveApiBase();
+/** Base URL API (mis. untuk membuka halaman login Google di browser). Kosong bila belum diatur. */
+export const apiBase = () => API_BASE;
 const TIMEOUT_MS = 15000;
 
 export class ApiError extends Error {
