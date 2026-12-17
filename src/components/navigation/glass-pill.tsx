@@ -21,7 +21,7 @@ export function GlassPill({ children }: { children: ReactNode }) {
         shadowOffset: { width: 0, height: 6 },
         elevation: 8,
       }}>
-      <BlurView intensity={40} tint="light" experimentalBlurMethod="dimezisBlurView" style={{ backgroundColor: overlay.glass }}>
+      <BlurView intensity={40} tint="light" blurMethod="dimezisBlurView" style={{ backgroundColor: overlay.glass }}>
         <View className="flex-row items-center gap-3 px-3 py-2">{children}</View>
       </BlurView>
     </View>
