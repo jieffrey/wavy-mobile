@@ -10,13 +10,6 @@ export const ILLUSTRATION_H = 150;
 const ART_MAX_W = 300;
 const ART_H = 200;
 
-/** Ilustrasi maskot tiap tab (assets/images/account, tepi transparan sudah dipotong). */
-export const ACTIVITY_ART = {
-  purchases: require('../../../assets/images/account/ticket-activities-purchases.png') as number,
-  transfers: require('../../../assets/images/account/ticket-activities-transfer.png') as number,
-  reservationsRefunds: require('../../../assets/images/account/ticket-activities-reservation-refunds.png') as number,
-};
-
 /**
  * Empty state Aktivitas Tiket: ilustrasi, judul tebal hitam, deskripsi abu; dipusatkan di ruang yang tersedia.
  * `illustration` kosong = placeholder bersih berukuran sama (maskot asli menyusul, tinggal isi source).

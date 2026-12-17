@@ -3,7 +3,8 @@ import { useMemo, useState, type ReactElement } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ACTIVITY_ART, ActivityEmptyState } from '@/components/ticket-activities/activity-empty-state';
+import { ACTIVITY_ART } from '@/components/ticket-activities/activity-art';
+import { ActivityEmptyState } from '@/components/ticket-activities/activity-empty-state';
 import { ActivityRow, RefundRow } from '@/components/ticket-activities/activity-rows';
 import {
   TransferControls,

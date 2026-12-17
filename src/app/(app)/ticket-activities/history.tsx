@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { FlatList, Pressable, RefreshControl, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ACTIVITY_ART } from '@/components/ticket-activities/activity-empty-state';
+import { ACTIVITY_ART } from '@/components/ticket-activities/activity-art';
 import { ActivityRow } from '@/components/ticket-activities/activity-rows';
 import { IllustrationSlot } from '@/components/ticket-activities/illustration-slot';
 import { ErrorState, LoadingState } from '@/components/ui/states';
@@ -15,8 +15,6 @@ import { apiGet } from '@/lib/api';
 import { colors } from '@/theme/tokens';
 import type { TicketActivity } from '@/types/api';
 
-// Ilustrasi maskot empty state Riwayat Transfer (sama dengan tab Transfer di Aktivitas Tiket)
-const EMPTY_ART = ACTIVITY_ART.transfers;
 // area ilustrasi 390 x 230 pada layar selebar 390
 const ART_RATIO = 230 / 390;
 // latar abu sangat muda sesuai referensi
@@ -62,7 +60,8 @@ function HistoryEmpty() {
   const artWidth = Math.min(width - 32, 480);
   return (
     <View className="flex-1 items-center justify-center pb-16">
-      <IllustrationSlot source={EMPTY_ART} width={artWidth} height={artWidth * ART_RATIO} />
+      {/* ilustrasi sama dengan tab Transfer di Aktivitas Tiket */}
+      <IllustrationSlot source={ACTIVITY_ART.transfers} width={artWidth} height={artWidth * ART_RATIO} />
       <View className="mt-6 px-4">
         <Text className="text-center font-sans-bold text-xl leading-7 text-foreground" accessibilityRole="header">
           {t('TicketActivities.historyEmptyTitle')}
