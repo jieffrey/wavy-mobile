@@ -28,7 +28,10 @@ const SLIDES: { key: 'account' | 'experience' | 'skip'; bg: string; image: numbe
 ];
 const AUTO_MS = 3800;
 // seberapa jauh ilustrasi masuk ke balik panel putih (px), supaya tepi bawahnya tidak terlihat
-const ART_OVERLAP = 44;
+const ART_OVERLAP = 56;
+// ilustrasi sedikit lebih besar dari ruang kosong di bawah teks: kelebihannya naik ke belakang blok teks
+// (teks tetap di depan) dan turun ke balik panel putih
+const ART_SCALE = 1.12;
 
 /** Sorot lampu dari atas + pola titik di pojok kanan atas, seperti latar LOKET X. */
 function Lights({ width, height }: { width: number; height: number }) {
@@ -128,21 +131,21 @@ export function AuthCarousel({ width, height, top, bottom }: { width: number; he
         accessibilityRole="adjustable"
         accessibilityLabel={t(`Auth.slides.${SLIDES[index].key}.title` as MessageKey)}>
         {SLIDES.map((s) => {
-          const artW = Math.min(width, artSpace * s.ratio);
+          const artW = Math.min(width, artSpace * ART_SCALE * s.ratio);
           return (
             <View key={s.key} style={{ width, height: artBottom }}>
-              <View className="gap-1 px-5" style={{ marginTop: top + 8 }}>
-                <Text className="font-sans-semibold text-[20px] leading-7 text-primary-foreground" accessibilityRole="header">
-                  {t(`Auth.slides.${s.key}.title` as MessageKey)}
-                </Text>
-                <Text className="text-[13.5px] leading-5 text-primary-foreground/85">{t(`Auth.slides.${s.key}.sub` as MessageKey)}</Text>
-              </View>
               <Image
                 source={s.image}
                 contentFit="contain"
                 accessible={false}
                 style={{ position: 'absolute', bottom: 0, left: (width - artW) / 2, width: artW, height: artW / s.ratio }}
               />
+              <View className="gap-1 px-5" style={{ marginTop: top + 8 }}>
+                <Text className="font-sans-semibold text-[20px] leading-7 text-primary-foreground" accessibilityRole="header">
+                  {t(`Auth.slides.${s.key}.title` as MessageKey)}
+                </Text>
+                <Text className="text-[13.5px] leading-5 text-primary-foreground/85">{t(`Auth.slides.${s.key}.sub` as MessageKey)}</Text>
+              </View>
             </View>
           );
         })}
